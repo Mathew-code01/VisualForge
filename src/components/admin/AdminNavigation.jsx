@@ -4,13 +4,15 @@
 
 import { NavLink } from "react-router-dom";
 import {
-  LayoutDashboard,
   UploadCloud,
   Video,
   LogOut,
 } from "lucide-react";
+import { useAuth } from "../../context/useAuth";
 
 export default function AdminNavigation() {
+  const { logout } = useAuth();
+
   return (
     <aside className="admin-nav" aria-label="Admin navigation">
       <div className="admin-nav__inner">
@@ -27,16 +29,6 @@ export default function AdminNavigation() {
           <NavLink
             to="/admin-upload"
             end
-            className={({ isActive }) =>
-              `admin-nav__link ${isActive ? "is-active" : ""}`
-            }
-          >
-            <LayoutDashboard size={17} />
-            <span>Overview</span>
-          </NavLink>
-
-          <NavLink
-            to="/admin-upload"
             className={({ isActive }) =>
               `admin-nav__link ${isActive ? "is-active" : ""}`
             }
@@ -63,6 +55,14 @@ export default function AdminNavigation() {
             <span className="admin-nav__status-dot" />
             Admin workspace
           </span>
+          <button
+            type="button"
+            className="admin-nav__link admin-nav__logout"
+            onClick={logout}
+          >
+            <LogOut size={17} aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
         </div>
 
       </div>
