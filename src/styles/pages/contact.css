@@ -596,11 +596,29 @@
 }
 
 @media (max-width: 576px) {
+  .contact-hero__inner,
+  .contact-hero__inner > *,
+  .contact-hero__inner h1,
+  .contact-hero__inner p { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .contact-hero__inner { width: calc(100vw - 32px); margin-inline: auto; }
+  .contact-hero__inner > div:first-child { width: min(100%, 340px); max-width: 340px; }
   .contact-hero__title,
+  .contact-hero__text,
   .contact-options__heading,
   .contact-services__heading,
   .contact-availability__title,
   .contact-cta__title { max-width: none; }
+
+  .contact-hero__title,
+  .contact-hero__text { overflow-wrap: anywhere; }
+
+  .contact-hero__title { max-width: 100%; font-size: clamp(1.9rem, 8vw, 2.3rem); }
+
+  .contact-hero__text { max-width: 100%; }
+
+  .contact-hero .eyebrow { display: block; max-width: 100%; white-space: normal; }
+
+  .contact-hero__actions > .btn { width: 100%; max-width: 100%; white-space: normal; }
 
   .contact-form { padding: var(--spacing-6); }
 }

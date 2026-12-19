@@ -22,7 +22,6 @@ import {
 
 import {
   getVideos,
-  updateVideoDescription,
   updateVideoMetadata,
 } from "../firebase/uploadVideo.js";
 import { deleteVideo } from "../firebase/deleteVideo.js";
@@ -56,7 +55,6 @@ export default function AdminVideos() {
   const filterRef = useRef(null);
 
   const [isEditing, setIsEditing] = useState(false);
-  const [editDesc, setEditDesc] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
 
@@ -190,21 +188,6 @@ export default function AdminVideos() {
 
   setIsEditing(false);
 };
-
-  const handleSaveDescription = async () => {
-    setIsSaving(true);
-    try {
-      await updateVideoDescription(selectedVideo.id, editDesc);
-      setVideos((prev) => prev.map((v) => (v.id === selectedVideo.id ? { ...v, description: editDesc } : v)));
-      setSelectedVideo((prev) => ({ ...prev, description: editDesc }));
-      setIsEditing(false);
-    } catch (err) {
-      console.error(err);
-      alert("Failed to sync description to cloud.");
-    } finally {
-      setIsSaving(false);
-    }
-  };
 
   const handleSaveVideo = async () => {
   if (!selectedVideo) return;

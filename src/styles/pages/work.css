@@ -16,6 +16,38 @@
   border-radius: var(--radius-md);
 }
 
+.work-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--spacing-3);
+  margin: var(--spacing-5) 0 var(--spacing-6);
+}
+.work-tools__search-label, .work-tools__sort-label {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+.work-tools__search, .work-tools__sort {
+  min-height: 44px;
+  padding: 0 var(--spacing-4);
+  color: var(--color-text);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.work-tools__search { width: 100%; }
+.work-tools__search:focus-visible, .work-tools__sort:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .work-tools { grid-template-columns: 1fr auto; }
+  .work-tools__search-label { grid-column: 1 / -1; }
+  .work-tools__search { grid-column: 1 / -1; }
+}
+
 .work-media { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* ============================================================
@@ -563,8 +595,21 @@
 }
 
 @media (max-width: 480px) {
+  .work-hero__inner,
+  .work-hero__inner > *,
+  .work-hero__inner h1,
+  .work-hero__inner p { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .work-hero__inner { width: calc(100vw - 32px); margin-inline: auto; }
+  .work-hero__inner > div:first-child { width: min(100%, 340px); max-width: 340px; }
+  .work-hero__title,
+  .work-hero__text { overflow-wrap: anywhere; }
+  .work-hero__title { font-size: clamp(2rem, 9vw, 2.5rem); }
+  .work-hero__text { display: block; width: 100%; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .work-hero .eyebrow { display: block; max-width: 100%; white-space: normal; }
   .work-hero__title, .work-highlight__title, .work-cta__title { max-width: none; }
+  .work-hero__title { max-width: 100%; }
   .work-hero__actions, .work-highlight__actions { flex-direction: column; align-items: stretch; }
+  .work-hero__actions > .btn { width: 100%; max-width: 100%; white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {

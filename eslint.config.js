@@ -23,7 +23,9 @@ export default defineConfig([
       },
     },
     rules: {
-      "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]" }],
+      // Framer Motion's lowercase `motion.*` namespace is referenced from JSX tags,
+      // which core no-unused-vars does not count without eslint-plugin-react.
+      "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]|^motion$" }],
     },
   },
   // NODE override for server files

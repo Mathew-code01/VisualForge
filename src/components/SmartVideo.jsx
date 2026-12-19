@@ -4,6 +4,7 @@
 
 
 import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
 
 import "../styles/components/smart-video.css";
 
@@ -19,6 +20,7 @@ export default function SmartVideo({
   const [isVisible, setIsVisible] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [canRender, setCanRender] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   // Lazy render before entering viewport
   useEffect(() => {
@@ -28,7 +30,7 @@ export default function SmartVideo({
       ([entry]) => {
         if (entry.isIntersecting) {
           setCanRender(true);
-          setIsVisible(true);
+          setIsVisible(!prefersReducedMotion);
         } else {
           setIsVisible(false);
         }
@@ -42,7 +44,7 @@ export default function SmartVideo({
     observer.observe(containerRef.current);
 
     return () => observer.disconnect();
-  }, [threshold, rootMargin]);
+  }, [threshold, rootMargin, prefersReducedMotion]);
 
   // Play / Pause
   useEffect(() => {

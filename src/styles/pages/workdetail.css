@@ -167,7 +167,10 @@
 
 .wd-info__description.is-empty { font-style: italic; opacity: 0.7; }
 
-.wd-info__cta { width: fit-content; margin-top: var(--spacing-2); }
+.wd-info__actions { display: flex; flex-wrap: wrap; gap: var(--spacing-3); margin-top: var(--spacing-2); }
+.wd-info__cta { width: fit-content; }
+.wd-share-status { color: var(--color-text-muted); font-size: var(--text-sm); }
+.wd-share-link { width: 100%; max-width: 46rem; min-width: 0; padding: var(--spacing-3); border: 1px solid var(--color-border); background: var(--color-bg-elevated); color: var(--color-text); overflow-wrap: anywhere; }
 
 /* ============================================================
    SIDEBAR
@@ -292,7 +295,8 @@
 }
 
 @media (max-width: 480px) {
-  .wd-info__cta { width: 100%; justify-content: center; }
+  .wd-info__actions { flex-direction: column; }
+  .wd-info__actions > * { width: 100%; justify-content: center; }
   .wd-theater__pills { gap: var(--spacing-2); }
   .wd-pill { font-size: 10px; padding: var(--spacing-2) var(--spacing-3); }
 }

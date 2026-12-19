@@ -1,4 +1,4 @@
-// src/pages/Home.jsx
+﻿// src/pages/Home.jsx
 
 // src/pages/Home.jsx
 
@@ -23,6 +23,7 @@ import {
 import HomeHero from "../components/home/HomeHero";
 import FeaturedWork from "../components/home/FeaturedWork";
 import { getVideos } from "../firebase/uploadVideo.js";
+import { selectPublicVideos } from "../firebase/publicVideos.js";
 import TrustedBy from "../components/home/TrustedBy"
 import ServicesOverview from "../components/home/ServicesOverview"
 import CraftSection from "../components/home/CraftSection";
@@ -63,12 +64,6 @@ const PROCESS_STEPS = [
   { number: "04", title: "Deliver", icon: PackageCheck, text: "We ship, polished and on time." },
 ];
 
-const STATS = [
-  { value: "500+", label: "Videos Edited" },
-  { value: "50+", label: "Clients" },
-  { value: "4K", label: "Quality Delivery" },
-];
-
 const WHY_POINTS = [
   "Senior editors on every project",
   "Fixed scope, fixed price",
@@ -95,7 +90,7 @@ export default function Home() {
       try {
         const result = await getVideos();
         if (!controller.signal.aborted) {
-          setVideos(Array.isArray(result) ? result : []);
+          setVideos(selectPublicVideos(result, "home"));
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -130,14 +125,14 @@ export default function Home() {
   return (
     <main className="home">
       {/* ============================================================
-          1 — CINEMATIC HERO (dark, video)
+          1 â€” CINEMATIC HERO (dark, video)
       ============================================================ */}
 
       <HomeHero heroProject={heroProject} loading={loading} />
 
       <TrustedBy />
       {/* ============================================================
-          2 — SHOWREEL / FEATURED WORK (dark)
+          2 â€” SHOWREEL / FEATURED WORK (dark)
       ============================================================ */}
 
       <FeaturedWork
@@ -151,7 +146,7 @@ shouldReduceMotion={shouldReduceMotion}
 />
 
       {/* ============================================================
-          3 — SERVICES (dark)
+          3 â€” SERVICES (dark)
       ============================================================ */}
 
       <ServicesOverview
@@ -159,7 +154,7 @@ shouldReduceMotion={shouldReduceMotion}
 />
 
       {/* ============================================================
-5 — THE CRAFT (light)
+5 â€” THE CRAFT (light)
 ============================================================ */}
 
 <CraftSection
@@ -173,7 +168,7 @@ shouldReduceMotion={shouldReduceMotion}
 />
 
       {/* ============================================================
-          5 — PROCESS (light)
+          5 â€” PROCESS (light)
       ============================================================ */}
 
       <section className="section home-process theme-light" data-theme="light">
@@ -204,7 +199,7 @@ shouldReduceMotion={shouldReduceMotion}
       </section>
 
       {/* ============================================================
-          6 — ABOUT BIG DAY (dark, video)
+          6 â€” ABOUT BIG DAY (dark, video)
       ============================================================ */}
 
       <section className="section home-about theme-dark" data-theme="dark">
@@ -224,7 +219,7 @@ shouldReduceMotion={shouldReduceMotion}
             </motion.h2>
 
             <motion.p className="home-about__text" variants={staggerItem}>
-              Every frame is graded, paced, and scored with intent — because
+              Every frame is graded, paced, and scored with intent â€” because
               the best stories deserve to be felt, not just watched.
             </motion.p>
 
@@ -241,13 +236,16 @@ shouldReduceMotion={shouldReduceMotion}
       </section>
 
       {/* ============================================================
-          7 — CLIENT RESULTS (light)
+          7 â€” CLIENT RESULTS (light)
       ============================================================ */}
 
       <section className="section home-stats theme-light" data-theme="light">
         <div className="container">
           <motion.div className="home-stats__grid" variants={stagger} {...motionProps}>
-            {STATS.map((stat) => (
+            {[
+              { value: String(videos.length), label: "Published projects" },
+              { value: "4K", label: "Delivery available" },
+            ].map((stat) => (
               <motion.div className="home-stats__item" key={stat.label} variants={staggerItem}>
                 <span className="home-stats__value gradient-text">{stat.value}</span>
                 <span className="home-stats__label">{stat.label}</span>
@@ -258,7 +256,7 @@ shouldReduceMotion={shouldReduceMotion}
       </section>
 
       {/* ============================================================
-          8 — FINAL CTA (dark, video)
+          8 â€” FINAL CTA (dark, video)
       ============================================================ */}
 
       <HomeCTA

@@ -1,4 +1,4 @@
-
+﻿
 // src/pages/Services.jsx
 // src/pages/Services.jsx
 
@@ -8,27 +8,19 @@ import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
-  Target,
-  Fingerprint,
-  MessageSquare,
-  LayoutGrid,
   Search,
   Sparkles,
-  PenTool,
-  RefreshCw,
   Compass,
   Palette,
   Film,
-  Globe,
   Layers,
-  Megaphone,
-  Rocket,
   Plus,
   Minus,
 } from "lucide-react";
 
 import SmartVideo from "../components/SmartVideo";
 import { getVideos } from "../firebase/uploadVideo.js";
+import { selectPublicVideos } from "../firebase/publicVideos.js";
 
 import "../styles/pages/services.css";
 
@@ -51,87 +43,89 @@ const staggerItem = {
 
 const CAPABILITIES = [
   {
+    id: "commercial-editing",
     number: "01",
-    title: "Strategy",
-    icon: Target,
-    description: "We define what needs to be understood before anything is made.",
-    bullets: ["Positioning", "Messaging", "Brand Direction"],
-    diagram: ["Business Goal", "Audience", "Message", "Direction"],
+    title: "Commercial editing",
+    icon: Film,
+    description: "Shape production footage into a focused campaign film with a clear pace and visual point of view.",
+    bullets: ["Narrative edit", "Picture finishing", "Master delivery"],
+    diagram: ["Brief", "Selects", "Edit", "Finish"],
   },
   {
+    id: "social-content",
     number: "02",
-    title: "Brand Identity",
-    icon: Fingerprint,
-    description: "We build brands people recognize, remember, and trust.",
-    bullets: ["Logo", "Visual System", "Guidelines"],
-    diagram: ["Foundation", "Identity", "System", "Guidelines"],
+    title: "Short-form content",
+    icon: Sparkles,
+    description: "Adapt the story into concise social edits, with framing and pacing considered for each placement.",
+    bullets: ["Vertical edits", "Cut-downs", "Platform formats"],
+    diagram: ["Source", "Hook", "Cut-down", "Export"],
   },
   {
+    id: "motion-graphics",
     number: "03",
-    title: "Communication",
-    icon: MessageSquare,
-    description: "We turn ideas into stories people can actually follow.",
-    bullets: ["Motion", "Campaigns", "Storytelling"],
-    diagram: ["Idea", "Narrative", "Motion", "Story"],
+    title: "Motion & graphics",
+    icon: Layers,
+    description: "Use titles and graphic movement to clarify information and support the rhythm of the edit.",
+    bullets: ["Titles", "Transitions", "Graphic overlays"],
+    diagram: ["Message", "Type", "Movement", "Picture"],
   },
   {
+    id: "colour-finishing",
     number: "04",
-    title: "Digital Experiences",
-    icon: LayoutGrid,
-    description: "We design websites and products that help businesses grow.",
-    bullets: ["Websites", "Products", "Systems"],
-    diagram: ["Research", "Design", "Build", "Growth"],
+    title: "Colour & finishing",
+    icon: Palette,
+    description: "Bring the image and sound together in a considered final pass, matched to the project’s delivery needs.",
+    bullets: ["Colour grade", "Sound polish", "Mastering"],
+    diagram: ["Balance", "Grade", "Mix", "Master"],
   },
 ];
 
 const METHOD_STEPS = [
-  { number: "01", title: "Understand", icon: Search, text: "We learn the business and the blocker." },
-  { number: "02", title: "Clarify", icon: Compass, text: "We define the message and direction." },
-  { number: "03", title: "Create", icon: PenTool, text: "We design the strategy, brand, and story." },
-  { number: "04", title: "Refine", icon: RefreshCw, text: "We sharpen until the idea is unmistakable." },
+  { number: "01", title: "Brief", icon: Search, text: "Align on audience, objective, footage and deliverables." },
+  { number: "02", title: "Shape", icon: Compass, text: "Set the story, select the material and agree an edit direction." },
+  { number: "03", title: "Edit", icon: Film, text: "Build the cut, then review and refine against the brief." },
+  { number: "04", title: "Finish", icon: Palette, text: "Prepare the approved masters in the agreed formats." },
 ];
 
 const DELIVERABLES = [
-  { label: "Brand Strategy", icon: Target },
-  { label: "Creative Direction", icon: Sparkles },
-  { label: "Motion Assets", icon: Film },
-  { label: "Website Design", icon: Globe },
-  { label: "Design System", icon: Layers },
-  { label: "Campaign Toolkit", icon: Megaphone },
-  { label: "Launch Support", icon: Rocket },
+  { label: "Commercial films", icon: Film },
+  { label: "Social cut-downs", icon: Sparkles },
+  { label: "Motion titles", icon: Layers },
+  { label: "Colour finishing", icon: Palette },
+  { label: "Sound polish", icon: Compass },
 ];
 
 const COMPARISON_ROWS = [
-  { before: "Confusing", after: "Clear" },
-  { before: "Generic", after: "Strategic" },
-  { before: "One-off", after: "Scalable" },
-  { before: "Pretty", after: "Purposeful" },
+  { before: "Loose footage", after: "A shaped narrative" },
+  { before: "One master", after: "Agreed channel versions" },
+  { before: "Unbalanced picture and sound", after: "A considered final pass" },
+  { before: "Unclear export specs", after: "Delivery matched to the brief" },
 ];
 
 const FAQS = [
   {
-    question: "What does Big Day actually do?",
-    answer: "We turn complex ideas into strategy, brand, and digital experiences people understand.",
+    question: "What kinds of video work do you take on?",
+    answer: "The focus is commercial editing, short-form content, motion-led titles, and colour and sound finishing.",
   },
   {
-    question: "Do you only design, or also build?",
-    answer: "Both — we take work from strategy through to shipped websites and products.",
+    question: "Can you edit footage our team has already filmed?",
+    answer: "Yes. We can shape supplied footage into a finished edit, with the brief, source media, and delivery requirements agreed up front.",
   },
   {
-    question: "How long does a typical project take?",
-    answer: "Most engagements run 4–10 weeks depending on scope and discipline mix.",
+    question: "Can one edit be delivered in several formats?",
+    answer: "Yes. We can plan approved cut-downs and aspect ratios for the channels included in the project brief.",
   },
   {
-    question: "Do we need to know exactly what we want?",
-    answer: "No — clarifying the problem is part of the process, not a prerequisite for it.",
+    question: "Can you add motion graphics?",
+    answer: "Titles and graphic treatments can be incorporated when they support the story and are part of the agreed scope.",
   },
   {
-    question: "Can you work with our existing brand?",
-    answer: "Yes, we regularly extend or evolve existing systems rather than starting over.",
+    question: "What do you need to get started?",
+    answer: "A short brief, the intended audience and objective, available footage, references, and the formats you need are a useful starting point.",
   },
   {
     question: "How do we start a project?",
-    answer: "Send us a brief through the contact page and we'll respond within two days.",
+    answer: "Use the contact page to share the project outline and preferred next step. The enquiry form currently prepares an email draft rather than sending it automatically.",
   },
 ];
 
@@ -154,7 +148,7 @@ function useSectionVideos() {
       try {
         const result = await getVideos();
         if (!controller.signal.aborted) {
-          setVideos(Array.isArray(result) ? result : []);
+          setVideos(selectPublicVideos(result, "services"));
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -192,7 +186,7 @@ export default function Services() {
   return (
     <main className="services-page">
       {/* ============================================================
-          1 — HERO (dark)
+          1 â€” HERO (dark)
       ============================================================ */}
 
       <section className="services-hero theme-dark" data-theme="dark">
@@ -216,14 +210,14 @@ export default function Services() {
             </motion.span>
 
             <motion.h1 className="services-hero__title" variants={staggerItem}>
-              We turn complex ideas
+              Editing for stories
               <br />
-              into <span className="gradient-text">clear experiences.</span>
+              that <span className="gradient-text">stay with you.</span>
             </motion.h1>
 
             <motion.p className="services-hero__text" variants={staggerItem}>
-              From brand strategy to digital experiences, we help ambitious
-              companies communicate with clarity.
+              Commercial films, short-form content and considered post-production
+              for brands and teams with a story to tell.
             </motion.p>
 
             <motion.div variants={staggerItem}>
@@ -240,7 +234,7 @@ export default function Services() {
             initial={shouldReduceMotion ? false : "hidden"}
             animate={shouldReduceMotion ? undefined : "show"}
           >
-            {["Strategy", "Brand", "Communication", "Digital"].map((label, i) => (
+            {["Commercial", "Short-form", "Motion", "Finishing"].map((label, i) => (
               <motion.span
                 key={label}
                 className="services-hero__label glass animate-float"
@@ -255,19 +249,19 @@ export default function Services() {
       </section>
 
       {/* ============================================================
-          2 — THE PROBLEM (light)
+          2 â€” THE PROBLEM (light)
       ============================================================ */}
 
       <section className="section services-problem theme-light" data-theme="light">
         <div className="container services-problem__inner">
           <motion.h2 className="services-problem__title" variants={fadeUp} {...motionProps}>
-            Great ideas fail when
+            Footage becomes a story
             <br />
-            communication fails.
+            through the edit.
           </motion.h2>
 
           <motion.div className="services-problem__flow" variants={stagger} {...motionProps}>
-            {["Complex Idea", "Confusion", "Lost Attention"].map((step, index) => (
+            {["Footage", "Story", "Finished film"].map((step, index) => (
               <motion.div className="services-problem__step" key={step} variants={staggerItem}>
                 <span className="services-problem__node">{step}</span>
                 {index < 2 && <span className="services-problem__arrow" aria-hidden="true" />}
@@ -276,13 +270,13 @@ export default function Services() {
           </motion.div>
 
           <motion.p className="services-problem__closing gradient-text" variants={fadeUp} {...motionProps}>
-            We create the clarity layer.
+            Every cut serves the audience, the message and the moment.
           </motion.p>
         </div>
       </section>
 
       {/* ============================================================
-          3 — CAPABILITIES (dark) — editorial alternating blocks
+          3 â€” CAPABILITIES (dark) â€” editorial alternating blocks
       ============================================================ */}
 
       <section className="section services-capabilities theme-dark" data-theme="dark">
@@ -299,6 +293,7 @@ export default function Services() {
               return (
                 <motion.article
                   key={service.number}
+                  id={service.id}
                   className={[
                     "services-capabilities__block",
                     reversed ? "services-capabilities__block--reverse" : "",
@@ -340,10 +335,10 @@ export default function Services() {
                     </ul>
 
                     <Link
-                      to={`/services#${service.title.toLowerCase().replace(/\s+/g, "-")}`}
+                      to="/contact"
                       className="services-capabilities__link"
                     >
-                      <span>Explore {service.title}</span>
+                      <span>Discuss {service.title}</span>
                       <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
                     </Link>
                   </div>
@@ -355,7 +350,7 @@ export default function Services() {
       </section>
 
       {/* ============================================================
-          4 — THE BIG DAY METHOD (light)
+          4 â€” THE BIG DAY METHOD (light)
       ============================================================ */}
 
       <section className="section services-method theme-light" data-theme="light">
@@ -386,7 +381,7 @@ export default function Services() {
       </section>
 
       {/* ============================================================
-          5 — WHAT YOU RECEIVE (dark)
+          5 â€” WHAT YOU RECEIVE (dark)
       ============================================================ */}
 
       <section className="section services-deliverables theme-dark" data-theme="dark">
@@ -413,22 +408,22 @@ export default function Services() {
       </section>
 
       {/* ============================================================
-          6 — WHY BIG DAY (light)
+          6 â€” WHY BIG DAY (light)
       ============================================================ */}
 
       <section className="section services-why theme-light" data-theme="light">
         <div className="container">
           <motion.span className="eyebrow" variants={fadeUp} {...motionProps}>
-            Why Big Day
+            What the edit delivers
           </motion.span>
 
           <motion.div className="services-why__grid" variants={stagger} {...motionProps}>
             <motion.div className="services-why__column services-why__column--before" variants={staggerItem}>
-              <span className="services-why__column-label">Traditional Agency</span>
+              <span className="services-why__column-label">The starting material</span>
             </motion.div>
 
             <motion.div className="services-why__column services-why__column--after" variants={staggerItem}>
-              <span className="services-why__column-label">Big Day</span>
+              <span className="services-why__column-label">The considered edit</span>
             </motion.div>
           </motion.div>
 
@@ -445,7 +440,7 @@ export default function Services() {
       </section>
 
       {/* ============================================================
-          7 — FAQ (dark)
+          7 â€” FAQ (dark)
       ============================================================ */}
 
       <section className="section services-faq theme-dark" data-theme="dark">
@@ -487,7 +482,7 @@ export default function Services() {
       </section>
 
       {/* ============================================================
-          8 — FINAL CTA (dark)
+          8 â€” FINAL CTA (dark)
       ============================================================ */}
 
       <section className="services-cta theme-dark" data-theme="dark">

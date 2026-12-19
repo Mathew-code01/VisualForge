@@ -12,6 +12,7 @@ import {
   FiArrowRight,
   FiMail,
   FiPlay,
+  FiShare2,
 } from "react-icons/fi";
 import {
   MdOutlineHighQuality,
@@ -20,7 +21,14 @@ import {
 } from "react-icons/md";
 
 import { getVideos } from "../firebase/uploadVideo.js";
+import { selectPublicVideos } from "../firebase/publicVideos.js";
 import "../styles/pages/workdetail.css";
+
+function formatDuration(duration) {
+  const seconds = Number(duration);
+  if (!Number.isFinite(seconds) || seconds < 0) return duration || "";
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
 
 /* ================================================================
    VIDEO PLAYER
@@ -30,13 +38,12 @@ import "../styles/pages/workdetail.css";
 
 function VideoPlayer({ work }) {
   const [isReady, setIsReady] = useState(false);
+  const isVimeo = work?.platform?.toLowerCase() === "vimeo" || work?.url?.includes("vimeo.com");
+  const vimeoId = work?.resourceId || work?.url?.match(/vimeo\.com\/(?:video\/)?(\d+)/)?.[1];
 
-  if (!work?.url) {
+  if ((!isVimeo && !work?.url) || (isVimeo && !vimeoId)) {
     return <div className="wd-player__error">Source unavailable.</div>;
   }
-
-  const isVimeo = work.url.includes("vimeo.com");
-  const vimeoId = isVimeo ? work.url.split("/").pop() : null;
 
   return (
     <div className={`wd-player ${isReady ? "is-ready" : "is-loading"}`}>
@@ -49,11 +56,13 @@ function VideoPlayer({ work }) {
 
       {isVimeo ? (
         <iframe
-          src={`https://player.vimeo.com/video/${vimeoId}?badge=0&autopause=0&player_id=0&app_id=58479`}
+          src={`https://player.vimeo.com/video/${vimeoId}?badge=0&autopause=0`}
           onLoad={() => setIsReady(true)}
           title={work.title || "Project video"}
           frameBorder="0"
-          allow="autoplay; fullscreen"
+          allow="fullscreen; picture-in-picture"
+          loading="lazy"
+          allowFullScreen
           className="wd-player__media"
         />
       ) : (
@@ -64,6 +73,7 @@ function VideoPlayer({ work }) {
           className="wd-player__media"
           controls
           playsInline
+          preload="metadata"
         />
       )}
     </div>
@@ -80,6 +90,8 @@ export default function WorkDetail() {
 
   const [allWorks, setAllWorks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [shareStatus, setShareStatus] = useState("");
+  const [shareFallbackUrl, setShareFallbackUrl] = useState("");
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -92,7 +104,7 @@ export default function WorkDetail() {
       try {
         const videos = await getVideos();
         if (!controller.signal.aborted) {
-          setAllWorks(Array.isArray(videos) ? videos : []);
+          setAllWorks(selectPublicVideos(videos, "work"));
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -122,6 +134,27 @@ export default function WorkDetail() {
       recommended: allWorks.filter((w) => w.id !== id).slice(0, 3),
     };
   }, [id, allWorks]);
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    setShareFallbackUrl("");
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: work?.title || "Project", url });
+        setShareStatus("Share options opened.");
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setShareStatus("Project link copied.");
+      } else {
+        setShareFallbackUrl(url);
+        setShareStatus("Select the project link below and copy it.");
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      setShareFallbackUrl(url);
+      setShareStatus("Sharing is unavailable here. Select and copy the project link below.");
+    }
+  };
 
   /* ============================================================
      LOADING STATE
@@ -177,7 +210,7 @@ export default function WorkDetail() {
           </button>
 
           <span className="wd-actionbar__tag mono">
-            {work.category || "Selected Work"} — {work.year || new Date().getFullYear()}
+            {[work.category, work.year].filter(Boolean).join(" · ") || "Selected Work"}
           </span>
 
           <a
@@ -202,34 +235,45 @@ export default function WorkDetail() {
             </div>
 
             <div className="wd-theater__pills">
-              <span className="wd-pill">
+              {work.resolution && <span className="wd-pill">
                 <MdOutlineHighQuality aria-hidden="true" />
-                4K Master
-              </span>
-              <span className="wd-pill">
+                {work.resolution}
+              </span>}
+              {work.duration && <span className="wd-pill">
                 <MdAccessTime aria-hidden="true" />
-                {work.duration || "00:00"}
-              </span>
-              <span className="wd-pill">
+                {formatDuration(work.duration)}
+              </span>}
+              {work.year && <span className="wd-pill">
                 <MdCalendarToday aria-hidden="true" />
-                {work.year || new Date().getFullYear()}
-              </span>
+                {work.year}
+              </span>}
             </div>
 
             <div className="wd-info">
               <h1 className="wd-info__title">{work.title || "Untitled Project"}</h1>
 
-              <p className={`wd-info__description ${!work.description ? "is-empty" : ""}`}>
-                {work.description || "Visual narrative currently in development."}
-              </p>
+              {work.description && <p className="wd-info__description">{work.description}</p>}
 
-              <a
-                href={`mailto:studio@bigday.com?subject=Booking: ${work.title || "Project"}`}
-                className="btn btn-primary btn-lg wd-info__cta"
-              >
-                Start a Project
-                <FiArrowRight aria-hidden="true" />
-              </a>
+              <div className="wd-info__actions">
+                <a
+                  href={`mailto:studio@bigday.com?subject=Booking: ${work.title || "Project"}`}
+                  className="btn btn-primary btn-lg wd-info__cta"
+                >
+                  Start a Project
+                  <FiArrowRight aria-hidden="true" />
+                </a>
+                <button type="button" className="btn btn-secondary btn-lg" onClick={handleShare}>
+                  Share Project <FiShare2 aria-hidden="true" />
+                </button>
+              </div>
+              {shareStatus && <p className="wd-share-status" role="status">{shareStatus}</p>}
+              {shareFallbackUrl && <input
+                className="wd-share-link"
+                aria-label="Project share link"
+                readOnly
+                value={shareFallbackUrl}
+                onFocus={(event) => event.currentTarget.select()}
+              />}
             </div>
           </div>
 
@@ -237,20 +281,18 @@ export default function WorkDetail() {
             <div className="wd-sidebar__card surface">
               <h4 className="wd-sidebar__label">Technical Specs</h4>
 
-              <div className="wd-sidebar__row">
-                <span>Category</span>
-                <strong>{work.category || "—"}</strong>
-              </div>
-
-              <div className="wd-sidebar__row">
-                <span>Delivery</span>
-                <strong>Commercial Editorial</strong>
-              </div>
-
-              <div className="wd-sidebar__row">
-                <span>Resolution</span>
-                <strong>4K</strong>
-              </div>
+              {[
+                ["Category", work.category],
+                ["Client", work.client || work.clientName],
+                ["Year", work.year],
+                ["Resolution", work.resolution],
+                ["Duration", work.duration != null && work.duration !== "" ? formatDuration(work.duration) : ""],
+              ].filter(([, value]) => value).map(([label, value]) => (
+                <div className="wd-sidebar__row" key={label}>
+                  <span>{label}</span>
+                  <strong>{value}</strong>
+                </div>
+              ))}
             </div>
 
             {recommended.length > 0 && (

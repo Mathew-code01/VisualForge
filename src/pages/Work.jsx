@@ -1,14 +1,15 @@
-// src/pages/Work.jsx
+﻿// src/pages/Work.jsx
 
 // src/pages/Work.jsx
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Play, Quote } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Play } from "lucide-react";
 
 import SmartVideo from "../components/SmartVideo";
 import { getVideos } from "../firebase/uploadVideo.js";
+import { selectPublicVideos } from "../firebase/publicVideos.js";
 
 import aflluxeLogo from "../assets/trusted/AFLLUXE-04.png";
 import coloredBlackLogo from "../assets/trusted/Colored black.png";
@@ -36,7 +37,7 @@ const staggerItem = {
   show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
 };
 
-const HERO_TAGS = ["Commercial", "Brand", "Motion", "Product", "Web", "Storytelling"];
+const HERO_TAGS = ["Commercial", "Short-form", "Motion", "Colour", "Sound", "Finishing"];
 
 const TRUSTED_LOGOS = [
   { name: "AFL Luxe", src: aflluxeLogo },
@@ -47,20 +48,8 @@ const TRUSTED_LOGOS = [
   { name: "Zidex", src: zidexLogo },
 ];
 
-const TESTIMONIALS = [
-  { quote: "Exactly what we imagined.", client: "AFL Luxe", logo: aflluxeLogo },
-  { quote: "Our audience finally understood the product.", client: "Newkroo", logo: newkrooLogo },
-  { quote: "The quality exceeded expectations.", client: "Zibora", logo: ziboraLogo },
-];
-
-const STATS = [
-  { value: "500+", label: "Projects" },
-  { value: "50+", label: "Clients" },
-  { value: "4K", label: "Delivery" },
-];
-
-const EDIT_STAGES = ["Raw", "Color", "Motion", "Final"];
-const PROCESS_STAGES = ["Brief", "Storyboard", "Edit", "Delivery"];
+const EDIT_STAGES = ["Selects", "Story", "Picture", "Finish"];
+const PROCESS_STAGES = ["Brief", "Select", "Edit", "Finish"];
 
 const MASONRY_SPANS = ["normal", "tall", "wide", "normal", "tall", "wide"];
 
@@ -70,6 +59,12 @@ function sortNewestFirst(items) {
     const bTime = b?.createdAt?.seconds ?? Number(b?.year ?? 0);
     return bTime - aTime;
   });
+}
+
+function formatDuration(duration) {
+  const seconds = Number(duration);
+  if (!Number.isFinite(seconds) || seconds < 0) return duration || "";
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 }
 
 function ProjectCard({ project, index, variant = "grid" }) {
@@ -100,7 +95,7 @@ function ProjectCard({ project, index, variant = "grid" }) {
 
               <div className="work-card__details mono">
                 {project.client && <span>{project.client}</span>}
-                {project.duration && <span>{project.duration}</span>}
+                {project.duration != null && project.duration !== "" && <span>{formatDuration(project.duration)}</span>}
               </div>
             </div>
 
@@ -119,7 +114,10 @@ export default function Work() {
 
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [activeCategory, setActiveCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState("newest");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,12 +126,13 @@ export default function Work() {
       try {
         const result = await getVideos();
         if (!controller.signal.aborted) {
-          setVideos(Array.isArray(result) ? result : []);
+          setVideos(selectPublicVideos(result, "work"));
         }
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error("Work video load failed:", error);
           setVideos([]);
+          setLoadError(true);
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -149,8 +148,8 @@ export default function Work() {
   const heroProject = ordered[0] || null;
   const ctaProject = ordered[1] || ordered[0] || null;
   const featuredProjects = ordered.slice(0, 6);
-  const highlightProject = ordered[0] || null;
-  const editShowcaseProject = ordered[2] || ordered[0] || null;
+  const highlightProject = ordered[6] || null;
+  const editShowcaseProject = ordered[7] || null;
 
   /* Categories derived from real fetched data, so every filter chip
      shown is guaranteed to actually return results. */
@@ -162,9 +161,15 @@ export default function Work() {
   }, [ordered]);
 
   const filteredProjects = useMemo(() => {
-    if (activeCategory === "All") return ordered;
-    return ordered.filter((p) => p.category === activeCategory);
-  }, [ordered, activeCategory]);
+    const query = searchQuery.trim().toLocaleLowerCase();
+    const matching = ordered.filter((project) => {
+      const matchesCategory = activeCategory === "All" || project.category === activeCategory;
+      const searchable = [project.title, project.client, project.clientName, project.category, project.description]
+        .filter(Boolean).join(" ").toLocaleLowerCase();
+      return matchesCategory && (!query || searchable.includes(query));
+    });
+    return sortOrder === "oldest" ? matching.reverse() : matching;
+  }, [ordered, activeCategory, searchQuery, sortOrder]);
 
   const viewport = { once: true, margin: "-100px" };
   const motionProps = shouldReduceMotion
@@ -174,7 +179,7 @@ export default function Work() {
   return (
     <main className="work-page">
       {/* ============================================================
-          1 — HERO (dark, video)
+          1 â€” HERO (dark, video)
       ============================================================ */}
 
       <section className="work-hero theme-dark" data-theme="dark">
@@ -202,8 +207,7 @@ export default function Work() {
             </motion.h1>
 
             <motion.p className="work-hero__text" variants={staggerItem}>
-              A collection of films, brands, and digital experiences created
-              for ambitious companies.
+              A selection of published video projects, from campaign edits to considered post-production.
             </motion.p>
 
             <motion.div className="work-hero__actions" variants={staggerItem}>
@@ -229,7 +233,7 @@ export default function Work() {
       </section>
 
       {/* ============================================================
-          2 — FEATURED WORK (light, masonry)
+          2 â€” FEATURED WORK (light, masonry)
       ============================================================ */}
 
       <section id="featured-work" className="section work-featured theme-light" data-theme="light">
@@ -237,13 +241,15 @@ export default function Work() {
           <motion.div className="work-featured__head" variants={fadeUp} {...motionProps}>
             <span className="eyebrow">Featured Work</span>
             <span className="work-featured__count mono">
-              {loading ? "—" : `${featuredProjects.length} Selected Projects`}
+              {loading ? "â€”" : `${featuredProjects.length} Selected Projects`}
             </span>
           </motion.div>
 
           <motion.div className="work-featured__grid" variants={stagger} {...motionProps}>
             {loading ? (
-              <div className="work-empty">Loading projects…</div>
+              <div className="work-empty">Loading projectsâ€¦</div>
+            ) : loadError ? (
+              <div className="work-empty" role="alert">Projects could not be loaded. Please try again later.</div>
             ) : featuredProjects.length ? (
               featuredProjects.map((project, index) => (
                 <div
@@ -254,14 +260,14 @@ export default function Work() {
                 </div>
               ))
             ) : (
-              <div className="work-empty">New work is currently in production.</div>
+              <div className="work-empty">No projects are currently featured.</div>
             )}
           </motion.div>
         </div>
       </section>
 
       {/* ============================================================
-          3 — FILTER + PORTFOLIO GRID (dark)
+          3 â€” FILTER + PORTFOLIO GRID (dark)
       ============================================================ */}
 
       <section className="section work-grid-section theme-dark" data-theme="dark">
@@ -269,7 +275,7 @@ export default function Work() {
           <motion.div className="work-grid__head" variants={fadeUp} {...motionProps}>
             <span className="eyebrow">Portfolio</span>
             <span className="work-grid__count mono">
-              {loading ? "—" : `${filteredProjects.length} Projects`}
+              {loading ? "â€”" : `${filteredProjects.length} Projects`}
             </span>
           </motion.div>
 
@@ -286,6 +292,7 @@ export default function Work() {
                     .filter(Boolean)
                     .join(" ")}
                   onClick={() => setActiveCategory(category)}
+                  aria-pressed={activeCategory === category}
                   variants={staggerItem}
                 >
                   {category}
@@ -294,22 +301,37 @@ export default function Work() {
             </motion.div>
           )}
 
+          <div className="work-tools" role="search">
+            <label className="work-tools__search-label" htmlFor="work-search">Find a project</label>
+            <input id="work-search" className="work-tools__search" type="search"
+              value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search title, client or category" />
+            <label className="work-tools__sort-label" htmlFor="work-sort">Sort</label>
+            <select id="work-sort" className="work-tools__sort" value={sortOrder}
+              onChange={(event) => setSortOrder(event.target.value)}>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+          </div>
+
           <motion.div className="work-grid" variants={stagger} {...motionProps}>
             {loading ? (
-              <div className="work-empty">Loading projects…</div>
+              <div className="work-empty">Loading projectsâ€¦</div>
+            ) : loadError ? (
+              <div className="work-empty" role="alert">Projects could not be loaded. Please try again later.</div>
             ) : filteredProjects.length ? (
               filteredProjects.map((project, index) => (
                 <ProjectCard key={project.id} project={project} index={index} variant="grid" />
               ))
             ) : (
-              <div className="work-empty">No projects in this category yet.</div>
+              <div className="work-empty">{searchQuery ? "No projects match that search." : "No projects in this category yet."}</div>
             )}
           </motion.div>
         </div>
       </section>
 
       {/* ============================================================
-          4 — SELECTED PROJECT HIGHLIGHT (light)
+          4 â€” SELECTED PROJECT HIGHLIGHT (light)
       ============================================================ */}
 
       {highlightProject && (
@@ -322,7 +344,7 @@ export default function Work() {
           <div className="container work-highlight__inner">
             <motion.div variants={stagger} {...motionProps}>
               <motion.span className="eyebrow work-highlight__eyebrow" variants={staggerItem}>
-                Featured Case Study
+                Selected Project
               </motion.span>
 
               <motion.h2 className="work-highlight__title" variants={staggerItem}>
@@ -336,13 +358,12 @@ export default function Work() {
               )}
 
               <motion.div className="work-highlight__actions" variants={staggerItem}>
-                <a href={highlightProject.url} target="_blank" rel="noreferrer" className="btn btn-primary">
-                  Watch Film
-                  <Play size={14} strokeWidth={0} fill="currentColor" />
-                </a>
+                {highlightProject.url && <a href={highlightProject.url} target="_blank" rel="noreferrer" className="btn btn-primary">
+                  Watch Film <Play size={14} strokeWidth={0} fill="currentColor" />
+                </a>}
 
                 <Link to={`/work/${highlightProject.id}`} className="btn btn-secondary">
-                  Read Case Study
+                  View Project
                 </Link>
               </motion.div>
             </motion.div>
@@ -351,7 +372,7 @@ export default function Work() {
       )}
 
       {/* ============================================================
-          5 — BEHIND THE EDIT (dark)
+          5 â€” BEHIND THE EDIT (dark)
       ============================================================ */}
 
       <section className="section work-edit theme-dark" data-theme="dark">
@@ -381,41 +402,11 @@ export default function Work() {
       </section>
 
       {/* ============================================================
-          6 — CLIENT RESULTS (light)
+          6 â€” CLIENT RESULTS (light)
       ============================================================ */}
 
-      <section className="section work-results theme-light" data-theme="light">
-        <div className="container">
-          <motion.span className="eyebrow" variants={fadeUp} {...motionProps}>
-            Client Results
-          </motion.span>
-
-          <motion.div className="work-results__grid" variants={stagger} {...motionProps}>
-            {TESTIMONIALS.map((item) => (
-              <motion.figure className="work-results__card" key={item.client} variants={staggerItem}>
-                <Quote size={22} strokeWidth={1.6} className="work-results__quote-icon" aria-hidden="true" />
-                <blockquote>&ldquo;{item.quote}&rdquo;</blockquote>
-
-                <figcaption>
-                  <img src={item.logo} alt={item.client} className="work-results__logo" />
-                </figcaption>
-              </motion.figure>
-            ))}
-          </motion.div>
-
-          <motion.div className="work-results__stats" variants={stagger} {...motionProps}>
-            {STATS.map((stat) => (
-              <motion.div className="work-results__stat" key={stat.label} variants={staggerItem}>
-                <span className="work-results__stat-value gradient-text">{stat.value}</span>
-                <span className="work-results__stat-label">{stat.label}</span>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
       {/* ============================================================
-          7 — LOGO WALL (dark)
+          7 â€” LOGO WALL (dark)
       ============================================================ */}
 
       <section className="work-logos theme-dark" data-theme="dark">
@@ -437,7 +428,7 @@ export default function Work() {
       </section>
 
       {/* ============================================================
-          8 — PROCESS STRIP (light)
+          8 â€” PROCESS STRIP (light)
       ============================================================ */}
 
       <section className="work-process theme-light" data-theme="light">
@@ -456,7 +447,7 @@ export default function Work() {
       </section>
 
       {/* ============================================================
-          9 — FINAL CTA (dark, video)
+          9 â€” FINAL CTA (dark, video)
       ============================================================ */}
 
       <section className="work-cta theme-dark" data-theme="dark">

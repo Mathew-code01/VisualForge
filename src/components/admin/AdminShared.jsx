@@ -2,7 +2,8 @@
 
 // src/components/admin/AdminShared.jsx
 
-import { useEffect } from "react";
+/* eslint-disable react-refresh/only-export-components -- this module intentionally centralizes admin primitives and shared constants. */
+import { createElement, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X, Loader2, Inbox } from "lucide-react";
 import "../../styles/components/adminShared.css";
@@ -122,7 +123,7 @@ export function SectionHeader({ eyebrow, title, subtitle, actions }) {
 export function Badge({ tone = "neutral", children, icon: Icon }) {
   return (
     <span className={`admin-badge admin-badge--${tone}`}>
-      {Icon && <Icon size={12} aria-hidden="true" />}
+      {Icon && createElement(Icon, { size: 12, "aria-hidden": true })}
       {children}
     </span>
   );
@@ -148,7 +149,7 @@ export function LoadingState({ label = "Loading…" }) {
 export function EmptyState({ title = "Nothing here yet", text, icon: Icon = Inbox }) {
   return (
     <div className="admin-empty-state">
-      <Icon size={26} strokeWidth={1.5} aria-hidden="true" />
+      {createElement(Icon, { size: 26, strokeWidth: 1.5, "aria-hidden": true })}
       <strong>{title}</strong>
       {text && <p>{text}</p>}
     </div>

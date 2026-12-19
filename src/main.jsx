@@ -1,6 +1,6 @@
+﻿// src/main.jsx
 // src/main.jsx
-// src/main.jsx
-import { StrictMode } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import "./styles/globals.css";
@@ -11,21 +11,20 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
 
-import AdminVideos from "./pages/AdminVideos";
+const Home = lazy(() => import("./pages/Home"));
+const Services = lazy(() => import("./pages/Services"));
+const Work = lazy(() => import("./pages/Work"));
+const Insights = lazy(() => import("./pages/Insights"));
+const WorkDetail = lazy(() => import("./pages/WorkDetail"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const AdminUpload = lazy(() => import("./pages/AdminUpload"));
+const AdminVideos = lazy(() => import("./pages/AdminVideos"));
+const AdminLogin = lazy(() => import("./pages/AdminLogin"));
+
 import MainLayout from "./layouts/MainLayout";
-import Home from "./pages/Home";
-import Services from "./pages/Services";
-import Work from "./pages/Work";
-import Insights from "./pages/Insights";
-import WorkDetail from "./pages/WorkDetail";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import NotFound from "./pages/NotFound";
-import ScrollToTop from "./components/ScrollToTop";
-import AdminUpload from "./pages/AdminUpload";
-import ProtectedRouteWrapper from "./components/ProtectedRouteWrapper"; // ✅ import wrapper
-import AdminLogin from "./pages/AdminLogin";
-import ServicesConnection from "./components/services/ServicesConnection";
+import ProtectedRouteWrapper from "./components/ProtectedRouteWrapper"; // âœ… import wrapper
 
 const router = createBrowserRouter([
   {
@@ -36,7 +35,7 @@ const router = createBrowserRouter([
       { index: true, element: <Home /> },
       { path: "services", element: <Services/>},
       { path: "work", element: <Work /> },
-      { path: "Insights", element: <Insights />},
+      { path: "insights", element: <Insights />},
       { path: "work/:id", element: <WorkDetail /> },
       { path: "about", element: <About /> },
       { path: "contact", element: <Contact /> },
@@ -65,7 +64,9 @@ const router = createBrowserRouter([
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <AuthProvider>
-      <RouterProvider router={router} />
+      <Suspense fallback={<div className="route-loading" role="status">Loading page...</div>}>
+        <RouterProvider router={router} />
+      </Suspense>
     </AuthProvider>
   </StrictMode>
 );

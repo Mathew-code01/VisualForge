@@ -1,4 +1,4 @@
-// src/pages/Contact.jsx
+﻿// src/pages/Contact.jsx
 // src/pages/Contact.jsx
 
 import { useEffect, useMemo, useState } from "react";
@@ -22,6 +22,7 @@ import {
 
 import SmartVideo from "../components/SmartVideo";
 import { getVideos } from "../firebase/uploadVideo.js";
+import { selectPublicVideos } from "../firebase/publicVideos.js";
 
 import "../styles/pages/contact.css";
 
@@ -44,57 +45,57 @@ const staggerItem = {
 
 const HERO_CHIPS = [
   { icon: Mail, label: "hello@bigday.com" },
-  { icon: Globe, label: "Available Worldwide" },
-  { icon: Check, label: "Replies within 24 Hours" },
-  { icon: Layers, label: "Strategy · Motion · Brand · Digital" },
+  { icon: Globe, label: "Remote collaboration" },
+  { icon: Check, label: "Clear project scope" },
+  { icon: Layers, label: "Editing · Motion · Finishing" },
 ];
 
 const CONTACT_OPTIONS = [
-  { number: "01", icon: Rocket, title: "Start a Project", text: "For brands, products, campaigns and digital experiences." },
-  { number: "02", icon: Users, title: "Creative Partnership", text: "Long-term collaboration." },
-  { number: "03", icon: Target, title: "Brand Strategy", text: "Clarify positioning and messaging." },
-  { number: "04", icon: Film, title: "Motion & Content", text: "Commercials and storytelling." },
-  { number: "05", icon: Cpu, title: "AI & Technology", text: "Automation and intelligent digital products." },
+  { number: "01", icon: Rocket, title: "Start a Project", text: "Commercial films, edits, and post-production." },
+  { number: "02", icon: Users, title: "Ongoing Editing", text: "A continuing flow of video work and cut-downs." },
+  { number: "03", icon: Target, title: "Short-form Content", text: "Social edits shaped for agreed placements." },
+  { number: "04", icon: Film, title: "Motion & Finishing", text: "Titles, colour, sound polish, and final masters." },
+  { number: "05", icon: Cpu, title: "Existing Footage", text: "Bring source material for an edit-led project." },
   { number: "06", icon: MessageSquare, title: "General Inquiry", text: "Questions, partnerships or anything else." },
 ];
 
 const SERVICE_OPTIONS = [
-  { number: "01", icon: Target, title: "Strategy", text: "Direction before execution." },
-  { number: "02", icon: Fingerprint, title: "Brand Identity", text: "A brand people remember." },
-  { number: "03", icon: Layers, title: "Creative Direction", text: "Vision, held together." },
-  { number: "04", icon: Globe, title: "Digital Experiences", text: "Products built for growth." },
-  { number: "05", icon: Cpu, title: "AI & Technology", text: "Tools for what's next." },
-  { number: "06", icon: Film, title: "Content & Motion", text: "Stories that move." },
+  { number: "01", icon: Target, title: "Commercial editing", text: "A focused campaign film." },
+  { number: "02", icon: Fingerprint, title: "Short-form content", text: "Cut-downs and vertical edits." },
+  { number: "03", icon: Layers, title: "Motion graphics", text: "Titles and story-supporting graphics." },
+  { number: "04", icon: Globe, title: "Colour finishing", text: "A cohesive final image." },
+  { number: "05", icon: Cpu, title: "Sound polish", text: "Dialogue and mix finishing." },
+  { number: "06", icon: Film, title: "Other video work", text: "Share the brief and intended deliverables." },
 ];
 
-const BUDGET_OPTIONS = ["Under $5k", "$5k – $15k", "$15k – $50k", "$50k+", "Not sure yet"];
-const TIMELINE_OPTIONS = ["ASAP", "1–3 months", "3–6 months", "Flexible"];
+const BUDGET_OPTIONS = ["Under $5k", "$5k â€“ $15k", "$15k â€“ $50k", "$50k+", "Not sure yet"];
+const TIMELINE_OPTIONS = ["ASAP", "1â€“3 months", "3â€“6 months", "Flexible"];
 
 const FORM_BENEFITS = [
-  "Strategy-first thinking",
-  "Fast communication",
-  "Senior creative team",
+  "Narrative-led editing",
+  "Deliverables agreed up front",
+  "A clear review process",
 ];
 
 const WHY_WORK_WITH_US = [
-  { number: "01", icon: Target, title: "Strategy before execution" },
-  { number: "02", icon: Layers, title: "Built around clarity" },
-  { number: "03", icon: Users, title: "Long-term creative partner" },
+  { number: "01", icon: Target, title: "Story before spectacle" },
+  { number: "02", icon: Layers, title: "Formats matched to the brief" },
+  { number: "03", icon: Users, title: "One considered finishing pass" },
 ];
 
 const AVAILABILITY_STATS = [
-  { label: "Studio Status", value: "Available" },
-  { label: "Average Response", value: "Within 24 hours" },
-  { label: "Typical Engagement", value: "4–10 weeks" },
-  { label: "Clients", value: "Worldwide" },
+  { label: "Project focus", value: "Video editing" },
+  { label: "Delivery", value: "Agreed formats" },
+  { label: "Scope", value: "Brief-led" },
+  { label: "Enquiry", value: "Email draft" },
 ];
 
 const FAQS = [
-  { question: "How long do projects take?", answer: "Most engagements run 4–10 weeks depending on scope." },
-  { question: "Do you work internationally?", answer: "Yes, our studio works with clients worldwide, fully remote." },
-  { question: "Can you work with existing brands?", answer: "Absolutely, we regularly extend or evolve existing systems." },
-  { question: "Do you only design?", answer: "No — we take work from strategy through to shipped product." },
-  { question: "How do we begin?", answer: "Send us a brief through this page and we'll respond within a day." },
+  { question: "What should I include in an enquiry?", answer: "Share the objective, audience, available footage, references, and the formats or deliverables you have in mind." },
+  { question: "Can you work from footage we already have?", answer: "Yes. Include a note about the source material and how it can be shared securely." },
+  { question: "Can the project include several social versions?", answer: "Yes. List the channels, aspect ratios, and cut-downs you need so they can be scoped with the main edit." },
+  { question: "Does this form send my enquiry?", answer: "No. It prepares an email draft on your device; it does not submit to a backend service." },
+  { question: "How do we begin?", answer: "Share a short outline using the form. Your email app will open with the details for you to review and send." },
 ];
 
 function sortNewestFirst(items) {
@@ -176,7 +177,7 @@ export default function Contact() {
       try {
         const result = await getVideos();
         if (!controller.signal.aborted) {
-          setVideos(Array.isArray(result) ? result : []);
+          setVideos(selectPublicVideos(result, "contact"));
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -208,6 +209,7 @@ export default function Contact() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    if (!event.currentTarget.reportValidity()) return;
     setSubmitted(true);
   };
 
@@ -219,7 +221,7 @@ export default function Contact() {
   return (
     <main className="contact-page">
       {/* ============================================================
-          1 — HERO (dark, video)
+          1 â€” HERO (dark, video)
       ============================================================ */}
 
       <section className="contact-hero theme-dark" data-theme="dark">
@@ -284,7 +286,7 @@ export default function Contact() {
       </section>
 
       {/* ============================================================
-          2 — CONTACT OPTIONS (light)
+          2 â€” CONTACT OPTIONS (light)
       ============================================================ */}
 
       <section className="section contact-options theme-light" data-theme="light">
@@ -319,7 +321,7 @@ export default function Contact() {
       </section>
 
       {/* ============================================================
-          3 — PROJECT SERVICES (dark)
+          3 â€” PROJECT SERVICES (dark)
       ============================================================ */}
 
       <section className="section contact-services theme-dark" data-theme="dark">
@@ -365,7 +367,7 @@ export default function Contact() {
       </section>
 
       {/* ============================================================
-          4 — CONTACT FORM (light)
+          4 â€” CONTACT FORM (light)
       ============================================================ */}
 
       <section id="contact-form" className="section contact-form-section theme-light" data-theme="light">
@@ -406,8 +408,11 @@ export default function Contact() {
                   <span className="contact-form__success-icon">
                     <Check size={22} strokeWidth={2.2} />
                   </span>
-                  <h3>Message received.</h3>
-                  <p>We&apos;ll be in touch within 24 hours.</p>
+                  <h3>Your enquiry has not been sent.</h3>
+                  <p>This form is awaiting a secure submission service. Please email the studio directly to make sure your message reaches us.</p>
+                  <a className="btn btn-primary" href={`mailto:hello@bigday.com?subject=${encodeURIComponent(`Project enquiry â€” ${form.projectType || "New project"}`)}&body=${encodeURIComponent(`Name: ${form.name}\nCompany: ${form.company}\nEmail: ${form.email}\nProject type: ${form.projectType}\nBudget: ${form.budget}\nTimeline: ${form.timeline}\n\n${form.message}`)}`}>
+                    Email your enquiry <ArrowRight size={16} aria-hidden="true" />
+                  </a>
                 </div>
               ) : (
                 <>
@@ -469,7 +474,7 @@ export default function Contact() {
       </section>
 
       {/* ============================================================
-          5 — WHY WORK WITH BIG DAY (dark)
+          5 â€” WHY WORK WITH BIG DAY (dark)
       ============================================================ */}
 
       <section className="section contact-why theme-dark" data-theme="dark">
@@ -493,7 +498,7 @@ export default function Contact() {
       </section>
 
       {/* ============================================================
-          6 — STUDIO AVAILABILITY (light)
+          6 â€” STUDIO AVAILABILITY (light)
       ============================================================ */}
 
       <section className="section contact-availability theme-light" data-theme="light">
@@ -515,7 +520,7 @@ export default function Contact() {
       </section>
 
       {/* ============================================================
-          7 — FAQ (light)
+          7 â€” FAQ (light)
       ============================================================ */}
 
       <section className="section contact-faq theme-light" data-theme="light">
@@ -564,7 +569,7 @@ export default function Contact() {
       </section>
 
       {/* ============================================================
-          8 — FINAL CTA (dark, video)
+          8 â€” FINAL CTA (dark, video)
       ============================================================ */}
 
       <section className="contact-cta theme-dark" data-theme="dark">

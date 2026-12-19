@@ -8,9 +8,6 @@
 import { NavLink } from "react-router-dom";
 import {
   FiArrowUpRight,
-  FiInstagram,
-  FiLinkedin,
-  FiTwitter,
   FiMail,
   FiArrowUp,
 
@@ -23,23 +20,17 @@ import "../../styles/components/siteFooter.css";
 const companyLinks = [
   { label: "Home", path: "/" },
   { label: "Work", path: "/work" },
+  { label: "Insights", path: "/insights" },
   { label: "About", path: "/about" },
   { label: "Contact", path: "/contact" },
 ];
 
 const capabilityLinks = [
-  { label: "Strategy", path: "/services/strategy" },
-  { label: "Brand Identity", path: "/services/brand-identity" },
-  { label: "Communication", path: "/services/communication" },
-  { label: "Digital Experiences", path: "/services/digital-experiences" },
+  { label: "Commercial Editing", path: "/services#commercial-editing" },
+  { label: "Short-form Content", path: "/services#social-content" },
+  { label: "Motion & Graphics", path: "/services#motion-graphics" },
+  { label: "Colour & Finishing", path: "/services#colour-finishing" },
 ];
-
-const socialLinks = [
-  { label: "Instagram", href: "#", icon: <FiInstagram /> },
-  { label: "X / Twitter", href: "#", icon: <FiTwitter /> },
-  { label: "LinkedIn", href: "#", icon: <FiLinkedin /> },
-];
-
 
 function SiteFooter() {
   const currentYear = new Date().getFullYear();
@@ -62,8 +53,8 @@ function SiteFooter() {
   </NavLink>
 
   <h2 className="bd-footer-hero__statement">
-    Turning complex ideas into
-    <span className="gradient-text"> clear digital experiences.</span>
+    Editing that gives every story
+    <span className="gradient-text"> a considered cut.</span>
   </h2>
 </div>
         
@@ -74,10 +65,10 @@ function SiteFooter() {
 
         <div className="bd-footer-main">
           <div className="bd-footer-column bd-footer-status-column">
-            <span className="eyebrow">Studio Status</span>
+            <span className="eyebrow">Video Editing &amp; Post-production</span>
             <div className="bd-footer-status">
               <span className="bd-footer-status-dot" />
-              <span>Available for selected projects</span>
+              <span>Commercial, short-form and finishing</span>
             </div>
           </div>
 
@@ -128,19 +119,6 @@ function SiteFooter() {
               <FiArrowUpRight />
             </a>
 
-            <div className="bd-footer-socials">
-              {socialLinks.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={social.label}
-                >
-                  {social.icon}
-                </a>
-              ))}
-            </div>
           </div>
         </div>
 
@@ -151,9 +129,9 @@ function SiteFooter() {
         <section className="bd-footer-statement">
           <span className="gradient-line" />
           <p>
-            Ideas become powerful
+            A considered edit brings
             <br />
-            when people understand them.
+            a story into focus.
           </p>
         </section>
 

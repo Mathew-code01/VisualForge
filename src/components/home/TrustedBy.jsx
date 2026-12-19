@@ -1,7 +1,7 @@
+﻿import { motion } from "framer-motion";
 
 // src/components/home/TrustedBy.jsx
 
-import { motion } from "framer-motion";
 
 import aflluxeLogo from "../../assets/trusted/AFLLUXE-04.png";
 import coloredBlackLogo from "../../assets/trusted/Colored black.png";
@@ -56,7 +56,7 @@ export default function TrustedBy(){
     <section className="trusted theme-light">
 
       <p className="trusted__title">
-        Trusted by ambitious brands
+        Selected brand marks
       </p>
 
 

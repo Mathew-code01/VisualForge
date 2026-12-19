@@ -1,6 +1,6 @@
+﻿import { motion } from "framer-motion";
 // src/components/home/FeaturedWork.jsx
 
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
 import SmartVideo from "../SmartVideo";
@@ -85,9 +85,7 @@ frame by frame.
 
 <p>
 
-A collection of commercial films,
-brand stories, and visual experiences
-created for ambitious companies.
+Selected work drawn from the published project archive.
 
 </p>
 
@@ -173,24 +171,19 @@ className="featured-work__overlay"
         0{index + 1}
     </span>
 
-    <span className="featured-work__category">
-        {project.category || "Commercial"}
-    </span>
+    {project.category && <span className="featured-work__category">{project.category}</span>}
 
     <h3>
     {project.title || "Untitled Project"}
 </h3>
 
-    <p className="featured-work__description">
-    {project.description ||
-        "A cinematic story crafted to connect brands with audiences through powerful visual storytelling."}
-</p>
+    {project.description && <p className="featured-work__description">{project.description}</p>}
 
     <div className="featured-work__meta">
 
-        <span>{project.duration || "2 min"}</span>
+        {project.duration && <span>{project.duration}</span>}
 
-        <span>{project.resolution || "4K"}</span>
+        {project.resolution && <span>{project.resolution}</span>}
 
     </div>
 
@@ -198,7 +191,7 @@ className="featured-work__overlay"
         to={`/work/${project.id}`}
         className="featured-work__link"
     >
-        View Case Study →
+        View Project â†’
     </Link>
 
 </div>
@@ -216,7 +209,7 @@ className="featured-work__overlay"
 
 <div className="featured-work__empty">
 
-New work is currently being produced.
+No projects are currently published here.
 
 </div>
 

@@ -25,38 +25,40 @@ import "../../styles/components/siteHeader.css";
 const SERVICES = [
   {
     number: "01",
-    title: "Strategy",
-    description: "Define the message.",
-    href: "/services#strategy",
+    title: "Commercial Editing",
+    description: "Campaign films shaped for impact.",
+    href: "/services#commercial-editing",
     icon: Target,
   },
   {
     number: "02",
-    title: "Brand Identity",
-    description: "Build a brand people remember.",
-    href: "/services#brand-identity",
+    title: "Social Content",
+    description: "Short-form edits built for each platform.",
+    href: "/services#social-content",
     icon: Fingerprint,
   },
   {
     number: "03",
-    title: "Communication",
-    description: "Bring your story to life.",
-    href: "/services#communication",
+    title: "Motion & Graphics",
+    description: "Graphic movement that supports the story.",
+    href: "/services#motion-graphics",
     icon: MessageSquare,
   },
   {
     number: "04",
-    title: "Digital Experiences",
-    description: "Products built for growth.",
-    href: "/services#digital-experiences",
+    title: "Colour & Finish",
+    description: "A considered final pass for picture and sound.",
+    href: "/services#colour-finishing",
     icon: LayoutGrid,
   },
 ];
 
 const DESKTOP_NAV_LINKS = [
+  { label: "Home", href: "/" },
   { label: "Work", href: "/work" },
   { label: "About", href: "/about" },
   { label: "Insights", href: "/insights" },
+  { label: "Contact", href: "/contact" },
 ];
 
 const MOBILE_NAV_LINKS = [
@@ -118,19 +120,10 @@ function useHeaderTheme(pathname) {
       !el.classList.contains("bd-mobile")
   );
 
-  console.clear();
-
   let next = "dark";
 
   sections.forEach((el) => {
     const rect = el.getBoundingClientRect();
-
-    console.log({
-      class: el.className,
-      theme: el.dataset.theme,
-      top: Math.round(rect.top),
-      bottom: Math.round(rect.bottom),
-    });
 
     if (
       rect.top <= HEADER_THEME_PROBE_Y &&
@@ -139,8 +132,6 @@ function useHeaderTheme(pathname) {
       next = el.dataset.theme;
     }
   });
-
-  console.log("ACTIVE THEME:", next);
 
 setTheme(next);
 
@@ -175,7 +166,6 @@ export default function SiteHeader() {
   const isDesktop = useIsDesktop();
   const theme = useHeaderTheme(location.pathname);
 
-  console.log("Header theme:", theme);
 
   const isLight = theme === "light";
 
@@ -492,7 +482,7 @@ export default function SiteHeader() {
         <div className="bd-mobile__inner">
           <div className="bd-mobile__intro">
             <span className="eyebrow">Big Day</span>
-            <p>Strategy, design and visual storytelling for ambitious ideas.</p>
+            <p>Commercial editing, short-form content, and considered post-production.</p>
           </div>
 
 
