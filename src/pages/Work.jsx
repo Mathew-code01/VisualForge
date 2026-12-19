@@ -37,8 +37,6 @@ const staggerItem = {
   show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
 };
 
-const HERO_TAGS = ["Commercial", "Short-form", "Motion", "Colour", "Sound", "Finishing"];
-
 const TRUSTED_LOGOS = [
   { name: "AFL Luxe", src: aflluxeLogo },
   { name: "Colored Black", src: coloredBlackLogo },
@@ -221,13 +219,22 @@ export default function Work() {
               </Link>
             </motion.div>
 
-            <motion.div className="work-hero__tags" variants={stagger}>
-              {HERO_TAGS.map((tag) => (
-                <motion.span className="work-hero__tag" key={tag} variants={staggerItem}>
-                  {tag}
-                </motion.span>
+            {categories.length > 1 && <motion.div className="work-hero__tags" variants={stagger} aria-label="Project categories">
+              {categories.slice(1, 7).map((category) => (
+                <motion.button
+                  type="button"
+                  className="work-hero__tag"
+                  key={category}
+                  variants={staggerItem}
+                  onClick={() => {
+                    setActiveCategory(category);
+                    document.getElementById("work-archive")?.scrollIntoView({ behavior: shouldReduceMotion ? "instant" : "smooth" });
+                  }}
+                >
+                  {category}
+                </motion.button>
               ))}
-            </motion.div>
+            </motion.div>}
           </motion.div>
         </div>
       </section>
