@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { doc, getDoc } from "firebase/firestore";
 import {
   FiArrowLeft,
   FiArrowRight,
@@ -22,6 +23,7 @@ import {
 
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
+import { db } from "../firebase/config.js";
 import "../styles/pages/workdetail.css";
 
 function formatDuration(duration) {
@@ -38,11 +40,16 @@ function formatDuration(duration) {
 
 function VideoPlayer({ work }) {
   const [isReady, setIsReady] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const isVimeo = work?.platform?.toLowerCase() === "vimeo" || work?.url?.includes("vimeo.com");
   const vimeoId = work?.resourceId || work?.url?.match(/vimeo\.com\/(?:video\/)?(\d+)/)?.[1];
 
   if ((!isVimeo && !work?.url) || (isVimeo && !vimeoId)) {
-    return <div className="wd-player__error">Source unavailable.</div>;
+    return <div className="wd-player__error" role="status">Video source unavailable.</div>;
+  }
+
+  if (hasError) {
+    return <div className="wd-player__error" role="alert">This video could not be loaded. Please try again later.</div>;
   }
 
   return (
@@ -70,6 +77,7 @@ function VideoPlayer({ work }) {
           src={work.url}
           poster={work.thumbnail}
           onLoadedData={() => setIsReady(true)}
+          onError={() => setHasError(true)}
           className="wd-player__media"
           controls
           playsInline
@@ -90,6 +98,7 @@ export default function WorkDetail() {
 
   const [allWorks, setAllWorks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
   const [shareFallbackUrl, setShareFallbackUrl] = useState("");
 
@@ -98,18 +107,41 @@ export default function WorkDetail() {
   }, [id]);
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError(false);
+    setAllWorks([]);
     const controller = new AbortController();
 
     async function load() {
       try {
-        const videos = await getVideos();
-        if (!controller.signal.aborted) {
-          setAllWorks(selectPublicVideos(videos, "work"));
+        const snapshot = await getDoc(doc(db, "videos", id));
+        if (!snapshot.exists()) {
+          if (!controller.signal.aborted) setAllWorks([]);
+          return;
+        }
+
+        const target = selectPublicVideos([{ id: snapshot.id, ...snapshot.data() }], "work")[0];
+        if (!target) {
+          if (!controller.signal.aborted) setAllWorks([]);
+          return;
+        }
+        if (!controller.signal.aborted) setAllWorks([target]);
+
+        try {
+          const videos = await getVideos();
+          if (!controller.signal.aborted) {
+            const visible = selectPublicVideos(videos, "work");
+            const withoutTarget = visible.filter((item) => item.id !== id);
+            setAllWorks([target, ...withoutTarget]);
+          }
+        } catch (relatedError) {
+          console.warn("Related projects could not be loaded:", relatedError);
         }
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error("Failed to fetch works:", error);
           setAllWorks([]);
+          setLoadError(true);
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -118,7 +150,7 @@ export default function WorkDetail() {
 
     load();
     return () => controller.abort();
-  }, []);
+  }, [id]);
 
   const { work, prevWork, nextWork, recommended } = useMemo(() => {
     const index = allWorks.findIndex((w) => w.id === id);
@@ -178,9 +210,11 @@ export default function WorkDetail() {
       <div className="wd-notfound theme-dark" data-theme="dark">
         <div className="container wd-notfound__inner">
           <span className="eyebrow">Work</span>
-          <h1 className="wd-notfound__title">Asset not found.</h1>
+          <h1 className="wd-notfound__title">{loadError ? "Project unavailable." : "Project not found."}</h1>
           <p className="wd-notfound__text">
-            The requested project doesn&apos;t exist in the current archive.
+            {loadError
+              ? "Project details could not be loaded. Check your connection and try again."
+              : "This project may have been removed or is not available in the public archive."}
           </p>
 
           <button type="button" onClick={() => navigate("/work")} className="btn btn-primary">

@@ -128,7 +128,14 @@
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
 }
+
+.work-hero__tag:hover,
+.work-hero__tag:focus-visible { color: #fff; border-color: var(--color-accent); }
+.work-hero__tag:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 
 /* ============================================================
    2. FEATURED WORK — masonry
@@ -604,7 +611,7 @@
   .work-hero__title,
   .work-hero__text { overflow-wrap: anywhere; }
   .work-hero__title { font-size: clamp(2rem, 9vw, 2.5rem); }
-  .work-hero__text { display: block; width: 100%; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .work-hero__text { display: block; width: min(100%, 32ch); max-width: 32ch; white-space: normal; overflow-wrap: anywhere; }
   .work-hero .eyebrow { display: block; max-width: 100%; white-space: normal; }
   .work-hero__title, .work-highlight__title, .work-cta__title { max-width: none; }
   .work-hero__title { max-width: 100%; }
