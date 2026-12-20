@@ -5,26 +5,25 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Play } from "lucide-react";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
-import { VIEWPORT_ONCE, heroContainer, heroItem, staggerContainer, staggerItem } from "../utils/motion.js";
+import {
+  VIEWPORT_ONCE,
+  heroContainer,
+  heroItem,
+  staggerContainer,
+  staggerItem,
+} from "../utils/motion.js";
 import useSiteContent from "../hooks/useSiteContent.js";
+import useMediaPlacements, {
+  resolvePlacedVideo,
+  resolveShowcaseVideos,
+} from "../hooks/useMediaPlacements.js";
 import SmartVideo from "../components/SmartVideo";
 import Seo from "../components/Seo";
-import PerspectiveStage from "../components/motion/PerspectiveStage";
+import AmbientDepthCanvas from "../components/motion/AmbientDepthCanvas";
 import CinematicFrame from "../components/motion/CinematicFrame";
+import SpatialShowcase from "../components/motion/SpatialShowcase";
 import FilmStrip from "../components/motion/FilmStrip";
 import "../styles/pages/homeExperience.css";
-
-function selectHeroProject(projects) {
-  if (!projects.length) return null;
-  const heroPlacement = projects.find(
-    (item) =>
-      Array.isArray(item.placement) &&
-      item.placement.some((p) => p?.section === "home" && p?.position === "hero")
-  );
-  if (heroPlacement) return heroPlacement;
-  const featured = projects.find((item) => item.featured);
-  return featured || projects[0];
-}
 
 function ProjectPoster({ project, index }) {
   const durationLabel = formatDuration(project.duration);
@@ -71,6 +70,7 @@ function ProjectPoster({ project, index }) {
 
 export default function Home() {
   const content = useSiteContent();
+  const placements = useMediaPlacements();
   const [videos, setVideos] = useState([]);
   const [status, setStatus] = useState("loading");
 
@@ -92,12 +92,16 @@ export default function Home() {
   }, []);
 
   const projects = useMemo(() => sortProjects(videos, "newest"), [videos]);
-  const hero = useMemo(() => selectHeroProject(projects), [projects]);
-  const selected = useMemo(() => {
-    const prioritized = sortProjects(projects, "featured");
-    return prioritized.slice(0, 4);
-  }, [projects]);
-  const reelProjects = useMemo(() => projects.slice(0, 8), [projects]);
+  const hero = useMemo(
+    () => resolvePlacedVideo(projects, placements, "homeHero", "home"),
+    [projects, placements]
+  );
+  const selected = useMemo(
+    () => resolveShowcaseVideos(projects, placements, 4),
+    [projects, placements]
+  );
+  const spatialProjects = useMemo(() => projects.slice(0, 7), [projects]);
+  const reelProjects = useMemo(() => projects.slice(0, 11), [projects]);
 
   return (
     <div className="home-experience">
@@ -106,90 +110,114 @@ export default function Home() {
         description={content.seo.defaultDescription}
       />
 
-      <section className="experience-hero" data-theme="dark">
-        <motion.div
-          className="experience-hero__copy"
-          variants={heroContainer}
-          initial="hidden"
-          animate="show"
-        >
-          <motion.p className="experience-kicker" variants={heroItem}>
-            <span aria-hidden="true" /> {content.home.kicker}
-          </motion.p>
-          <motion.h1 variants={heroItem}>
-            {content.home.headlineLine1}
-            <br />
-            <em>{content.home.headlineEmphasis}</em> {content.home.headlineLine2}
-          </motion.h1>
-          <motion.div className="experience-hero__bottom" variants={heroItem}>
-            <p>{content.home.subheadline}</p>
-            <Link
-              to="/work"
-              className="experience-round-link"
-              aria-label="Explore selected work"
-            >
-              <ArrowDownRight size={20} aria-hidden="true" />
-            </Link>
-          </motion.div>
-          <motion.div className="experience-hero__meta" variants={heroItem}>
-            <span>Selected archive</span>
-            <span className="mono">
-              {status === "loading"
-                ? "Loading…"
-                : `${String(selected.length).padStart(2, "0")} featured`}
-            </span>
-          </motion.div>
-        </motion.div>
+      {/* ============================================================
+          1. FULL-BLEED CINEMATIC HERO
+      ============================================================ */}
+      <section className="cinema-hero" data-theme="dark">
+        <div className="cinema-hero__backdrop" aria-hidden="true">
+          {hero && status === "ready" ? (
+            <SmartVideo project={hero} className="cinema-hero__video" threshold={0.05} />
+          ) : (
+            <div className="cinema-hero__fallback" />
+          )}
+          <div className="cinema-hero__scrim" />
+          <div className="cinema-hero__spotlight" />
+        </div>
 
-        <PerspectiveStage className="experience-hero__stage">
-          <Link
-            to={hero ? `/work/${hero.id}` : "/work"}
-            className="experience-hero__frame"
-            aria-label={
-              hero
-                ? `Watch ${hero.title || "featured film"}`
-                : "Explore the work archive"
-            }
+        <AmbientDepthCanvas className="cinema-hero__canvas" />
+
+        <div className="cinema-hero__content">
+          <motion.div
+            className="cinema-hero__copy"
+            variants={heroContainer}
+            initial="hidden"
+            animate="show"
           >
-            {status === "loading" ? (
-              <div className="experience-hero__loading vf-skeleton" role="status">
-                <span>Loading published work…</span>
-              </div>
-            ) : hero ? (
-              <SmartVideo project={hero} className="experience-hero__video" />
-            ) : (
-              <div
-                className="experience-hero__empty"
-                role={status === "error" ? "alert" : undefined}
-              >
-                {status === "error"
-                  ? "Published work could not be loaded."
-                  : "No films are currently published to the homepage."}
-              </div>
-            )}
-            {hero && (
-              <span className="experience-hero__play" aria-hidden="true">
-                <Play size={17} fill="currentColor" />
+            <motion.p className="experience-kicker" variants={heroItem}>
+              <span aria-hidden="true" /> {content.home.kicker}
+            </motion.p>
+
+            <motion.h1 variants={heroItem}>
+              {content.home.headlineLine1}
+              <br />
+              <em>{content.home.headlineEmphasis}</em> {content.home.headlineLine2}
+            </motion.h1>
+
+            <motion.p className="cinema-hero__lead" variants={heroItem}>
+              {content.home.subheadline}
+            </motion.p>
+
+            <motion.div className="cinema-hero__actions" variants={heroItem}>
+              <Link to="/work" className="btn btn-primary btn-lg">
+                Explore Work <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+              {hero ? (
+                <Link to={`/work/${hero.id}`} className="btn btn-secondary btn-lg">
+                  <Play size={15} fill="currentColor" aria-hidden="true" />
+                  Watch Featured Film
+                </Link>
+              ) : (
+                <Link to="/contact" className="btn btn-secondary btn-lg">
+                  Start a Project
+                </Link>
+              )}
+            </motion.div>
+          </motion.div>
+
+          <div className="cinema-hero__footer">
+            <div className="cinema-hero__now-playing">
+              <span className="mono cinema-hero__label">
+                {hero ? "Now featured" : "Film archive"}
               </span>
-            )}
-            <div className="experience-hero__frame-bar">
-              <span className="experience-hero__frame-label">
-                {hero?.title || "The film archive"}
-              </span>
-              {hero?.category && (
-                <span className="experience-hero__frame-cat mono">
-                  {hero.category}
+              {hero ? (
+                <Link to={`/work/${hero.id}`} className="cinema-hero__film-link">
+                  <strong>{hero.title || "Untitled film"}</strong>
+                  {hero.category && <span>{hero.category}</span>}
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              ) : (
+                <span className="cinema-hero__status">
+                  {status === "loading"
+                    ? "Loading published films…"
+                    : status === "error"
+                      ? "Archive temporarily unavailable"
+                      : `${projects.length} films ready`}
                 </span>
               )}
             </div>
-          </Link>
-        </PerspectiveStage>
 
-        <span className="experience-hero__side-label mono" aria-hidden="true">
-          BIG DAY / MOVING IMAGE
-        </span>
+            <a
+              href="#spatial-reel"
+              className="cinema-hero__scroll"
+              aria-label="Scroll to featured films"
+            >
+              <span className="mono">
+                {status === "ready" ? `${String(projects.length).padStart(2, "0")} films` : "Scroll"}
+              </span>
+              <ArrowDownRight size={18} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
       </section>
 
+      {/* ============================================================
+          2. 3D SPATIAL FILM SHOWCASE (Real Firestore Videos)
+      ============================================================ */}
+      {status === "ready" && spatialProjects.length > 0 && (
+        <section id="spatial-reel" className="home-spatial" data-theme="dark">
+          <div className="home-spatial__shell">
+            <SpatialShowcase
+              projects={spatialProjects}
+              kicker="Interactive 3D showcase"
+              heading="Explore the films in motion."
+            />
+          </div>
+        </section>
+      )}
+
+      {/* ============================================================
+          3. SELECTED WORK — LIGHT EDITORIAL GRID
+      ============================================================ */}
       <section
         className="home-selected"
         data-theme="light"
@@ -198,14 +226,14 @@ export default function Home() {
         <header className="home-selected__header">
           <div>
             <p className="experience-kicker experience-kicker--light">
-              A selection from the archive
+              <span aria-hidden="true" /> Selected archive
             </p>
             <h2 id="selected-heading">
               {content.home.selectedTitle} <em>{content.home.selectedEmphasis}</em>
             </h2>
           </div>
           <Link className="vf-link" to="/work">
-            Explore all work <ArrowRight size={16} aria-hidden="true" />
+            View all {projects.length || ""} films <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </header>
 
@@ -254,23 +282,31 @@ export default function Home() {
         )}
       </section>
 
+      {/* ============================================================
+          4. HORIZONTAL FILM-STRIP REEL
+      ============================================================ */}
       {reelProjects.length > 1 && (
         <section className="home-reel" data-theme="dark" aria-label="Archive film strip">
           <div className="home-reel__head">
             <p className="experience-kicker">
-              <span aria-hidden="true" /> Motion reel
+              <span aria-hidden="true" /> Complete archive strip
             </p>
             <Link to="/work" className="vf-link">
-              Full archive <ArrowRight size={15} aria-hidden="true" />
+              Open archive <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
           <FilmStrip projects={reelProjects} label="Scrollable film strip" />
         </section>
       )}
 
+      {/* ============================================================
+          5. SERVICES
+      ============================================================ */}
       <section className="home-services" data-theme="dark">
         <div className="home-services__intro">
-          <p className="experience-kicker">The work behind the frame</p>
+          <p className="experience-kicker">
+            <span aria-hidden="true" /> Post-production disciplines
+          </p>
           <h2>
             {content.home.servicesTitle}
             <br />
@@ -304,9 +340,12 @@ export default function Home() {
         </motion.div>
       </section>
 
+      {/* ============================================================
+          6. PROCESS
+      ============================================================ */}
       <section className="home-approach" data-theme="light">
         <p className="experience-kicker experience-kicker--light">
-          A considered process
+          <span aria-hidden="true" /> A considered process
         </p>
         <div className="home-approach__body">
           <h2>
@@ -329,17 +368,23 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ============================================================
+          7. CLOSING CTA
+      ============================================================ */}
       <section className="home-closing" data-theme="dark">
+        <div className="home-closing__glow" aria-hidden="true" />
         <div className="home-closing__inner">
           <div>
-            <p className="experience-kicker">{content.home.closingKicker}</p>
+            <p className="experience-kicker">
+              <span aria-hidden="true" /> {content.home.closingKicker}
+            </p>
             <h2>
               {content.home.closingTitle}
               <br />
               <em>{content.home.closingEmphasis}</em>
             </h2>
           </div>
-          <Link to="/contact" className="vf-link home-closing__link">
+          <Link to="/contact" className="btn btn-primary btn-lg">
             Start a conversation <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
         </div>

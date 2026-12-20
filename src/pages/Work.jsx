@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight, Play, RotateCcw, Search } from "lucide-react"
 
 import SmartVideo from "../components/SmartVideo";
 import Seo from "../components/Seo";
-import PerspectiveStage from "../components/motion/PerspectiveStage";
+import SpatialShowcase from "../components/motion/SpatialShowcase";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { filterProjects, formatDuration, sortProjects } from "../utils/media.js";
@@ -13,7 +13,7 @@ import { heroContainer, heroItem } from "../utils/motion.js";
 
 import "../styles/pages/work.css";
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 12;
 
 function WorkCard({ project, index }) {
   const number = String(index + 1).padStart(2, "0");
@@ -42,7 +42,9 @@ function WorkCard({ project, index }) {
 
         <div className="work-card__body">
           <div className="work-card__title-row">
-            <h3 className="work-card__title">{project.title || `Untitled Film ${number}`}</h3>
+            <h3 className="work-card__title">
+              {project.title || `Untitled Film ${number}`}
+            </h3>
             <ArrowUpRight size={17} className="work-card__arrow" aria-hidden="true" />
           </div>
 
@@ -89,23 +91,10 @@ export default function Work() {
 
   useEffect(() => {
     const paramCat = searchParams.get("category");
-    if (paramCat) {
-      setActiveCategory(paramCat);
-    }
+    if (paramCat) setActiveCategory(paramCat);
   }, [searchParams]);
 
   const ordered = useMemo(() => sortProjects(videos, "newest"), [videos]);
-
-  const spotlightProject = useMemo(() => {
-    if (!ordered.length) return null;
-    const heroMatch = ordered.find(
-      (item) =>
-        Array.isArray(item.placement) &&
-        item.placement.some((p) => p?.section === "work" && p?.position === "hero")
-    );
-    if (heroMatch) return heroMatch;
-    return ordered.find((item) => item.featured) || ordered[0];
-  }, [ordered]);
 
   const categories = useMemo(() => {
     const unique = Array.from(
@@ -134,17 +123,16 @@ export default function Work() {
   );
 
   const hasActiveFilters =
-    safeActiveCategory !== "All" || searchQuery.trim().length > 0 || sortOrder !== "newest";
+    safeActiveCategory !== "All" ||
+    searchQuery.trim().length > 0 ||
+    sortOrder !== "newest";
 
   const handleCategoryChange = (category) => {
     setActiveCategory(category);
     setVisibleCount(PAGE_SIZE);
     const nextParams = new URLSearchParams(searchParams);
-    if (category === "All") {
-      nextParams.delete("category");
-    } else {
-      nextParams.set("category", category);
-    }
+    if (category === "All") nextParams.delete("category");
+    else nextParams.set("category", category);
     setSearchParams(nextParams, { replace: true });
   };
 
@@ -164,7 +152,7 @@ export default function Work() {
       />
 
       {/* ============================================================
-          1. HERO — Editorial Cinema Header (Dark)
+          1. HERO + 3D SPATIAL DECK (Dark)
       ============================================================ */}
       <header className="work-hero" data-theme="dark">
         <div className="work-hero__inner">
@@ -187,13 +175,22 @@ export default function Work() {
 
             <motion.div className="work-hero__actions" variants={heroItem}>
               <a href="#work-archive" className="btn btn-primary">
-                Browse Archive <ArrowRight size={15} aria-hidden="true" />
+                Browse All {ordered.length > 0 ? `${ordered.length} Films` : "Films"}{" "}
+                <ArrowRight size={15} aria-hidden="true" />
               </a>
               <Link to="/contact" className="btn btn-secondary">
                 Start a Project
               </Link>
             </motion.div>
           </motion.div>
+
+          {status === "ready" && ordered.length > 1 && (
+            <SpatialShowcase
+              projects={ordered.slice(0, 8)}
+              kicker="Interactive deck"
+              heading="Preview the archive in 3D."
+            />
+          )}
 
           <div className="work-hero__meta">
             <span className="mono">
@@ -229,53 +226,7 @@ export default function Work() {
       </header>
 
       {/* ============================================================
-          2. FEATURED SPOTLIGHT (Light)
-      ============================================================ */}
-      {status === "ready" && spotlightProject && (
-        <section className="work-spotlight" data-theme="light" aria-label="Featured film">
-          <div className="work-spotlight__grid">
-            <PerspectiveStage>
-              <Link
-                to={`/work/${spotlightProject.id}`}
-                className="work-spotlight__media"
-                aria-label={`Watch ${spotlightProject.title || "featured film"}`}
-              >
-                <SmartVideo project={spotlightProject} className="work-spotlight__video" />
-                <span className="work-spotlight__play" aria-hidden="true">
-                  <Play size={18} fill="currentColor" />
-                </span>
-              </Link>
-            </PerspectiveStage>
-
-            <div className="work-spotlight__info">
-              <span className="eyebrow">Featured film</span>
-              <h2>{spotlightProject.title || "Featured film"}</h2>
-
-              <div className="work-spotlight__specs mono">
-                {spotlightProject.category && <span>{spotlightProject.category}</span>}
-                {(spotlightProject.client || spotlightProject.clientName) && (
-                  <span>{spotlightProject.client || spotlightProject.clientName}</span>
-                )}
-                {spotlightProject.year && <span>{spotlightProject.year}</span>}
-                {formatDuration(spotlightProject.duration) && (
-                  <span>{formatDuration(spotlightProject.duration)}</span>
-                )}
-              </div>
-
-              {spotlightProject.description && (
-                <p className="work-spotlight__desc">{spotlightProject.description}</p>
-              )}
-
-              <Link to={`/work/${spotlightProject.id}`} className="vf-link">
-                Watch film &amp; details <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ============================================================
-          3. ARCHIVE DISCOVERY (Light)
+          2. ARCHIVE DISCOVERY GRID (Light)
       ============================================================ */}
       <section
         id="work-archive"
@@ -402,7 +353,7 @@ export default function Work() {
             </h3>
             <p>
               {ordered.length === 0
-                ? "Videos marked active and visible on Work will appear here automatically."
+                ? "Active videos in the archive will appear here automatically."
                 : "Try clearing the search query or selecting another category."}
             </p>
             {hasActiveFilters && (
@@ -437,7 +388,7 @@ export default function Work() {
       </section>
 
       {/* ============================================================
-          4. CLOSING CTA (Dark)
+          3. CLOSING CTA (Dark)
       ============================================================ */}
       <section className="work-closing" data-theme="dark">
         <div className="work-closing__inner">
@@ -451,7 +402,7 @@ export default function Work() {
               <em>next film?</em>
             </h2>
           </div>
-          <Link to="/contact" className="vf-link">
+          <Link to="/contact" className="btn btn-primary btn-lg">
             Start a project <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>

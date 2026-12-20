@@ -8,11 +8,13 @@ import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { sortProjects } from "../utils/media.js";
 import { heroContainer, heroItem } from "../utils/motion.js";
 import useSiteContent from "../hooks/useSiteContent.js";
+import useMediaPlacements, { resolvePlacedVideo } from "../hooks/useMediaPlacements.js";
 import "../styles/pages/editorialPages.css";
 
 export default function About() {
   const content = useSiteContent();
-  const [film, setFilm] = useState(null);
+  const placements = useMediaPlacements();
+  const [videos, setVideos] = useState([]);
   const [status, setStatus] = useState("loading");
 
   useEffect(() => {
@@ -20,11 +22,8 @@ export default function About() {
     getVideos()
       .then((items) => {
         if (!active) return;
-        const selected = selectPublicVideos(items, "about").filter(
-          (item) => item.thumbnail
-        );
-        const prioritized = sortProjects(selected, "featured");
-        setFilm(prioritized[0] || null);
+        const eligible = selectPublicVideos(items, "work");
+        setVideos(sortProjects(eligible, "featured"));
         setStatus("ready");
       })
       .catch((error) => {
@@ -35,6 +34,8 @@ export default function About() {
       active = false;
     };
   }, []);
+
+  const film = resolvePlacedVideo(videos, placements, "aboutFeature", "about");
 
   return (
     <div className="editorial-page about-page">
