@@ -7,7 +7,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDuration } from "../../utils/media.js";
 import SmartVideo from "../SmartVideo";
 import "../../styles/components/motion.css";
@@ -25,6 +25,7 @@ export default function SpatialShowcase({
   const prefersReducedMotion = useReducedMotion();
   const sectionRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isInView, setIsInView] = useState(false);
   const count = projects.length;
 
   const { scrollYProgress } = useScroll({
@@ -54,6 +55,14 @@ export default function SpatialShowcase({
     if (activeIndex >= count && count > 0) setActiveIndex(0);
   }, [activeIndex, count]);
 
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node) return undefined;
+    const observer = new IntersectionObserver(([entry]) => setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.18), { threshold: [0, 0.18, 0.35] });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   const prev = useCallback(() => {
     if (count) setActiveIndex((current) => (current - 1 + count) % count);
   }, [count]);
@@ -61,6 +70,18 @@ export default function SpatialShowcase({
   const next = useCallback(() => {
     if (count) setActiveIndex((current) => (current + 1) % count);
   }, [count]);
+
+  useEffect(() => {
+    if (!isInView) return undefined;
+    const onKeyDown = (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.target?.closest?.("input, textarea, select")) return;
+      if (event.key === "ArrowLeft") { event.preventDefault(); prev(); }
+      if (event.key === "ArrowRight") { event.preventDefault(); next(); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isInView, prev, next]);
 
   if (!count) return null;
 
@@ -76,10 +97,6 @@ export default function SpatialShowcase({
       role="region"
       aria-label={heading}
       tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === "ArrowLeft") prev();
-        if (event.key === "ArrowRight") next();
-      }}
     >
       <div className="vf-spatial__head">
         <div>
@@ -89,7 +106,7 @@ export default function SpatialShowcase({
           </p>
           <h2 className="vf-spatial__title">{heading}</h2>
           <p className="vf-spatial__intro">
-            A moving collection of selected frames. Scroll to travel through the reel.
+            Scroll to travel through the reel. Use left and right arrow keys while this section is in view.
           </p>
         </div>
 
@@ -150,9 +167,6 @@ export default function SpatialShowcase({
                   <Link to={`/work/${project.id}`} className="vf-spatial__link" aria-label={`Watch ${project.title || "film"}`}>
                     <div className="vf-spatial__media">
                       <SmartVideo project={project} className="vf-spatial__live" threshold={0.18} rootMargin="100px" />
-                      <span className="vf-spatial__play" aria-hidden="true">
-                        <Play size={20} fill="currentColor" />
-                      </span>
                       <span className="vf-spatial__badge mono">{project.category || "Film"}</span>
                       {duration && <span className="vf-spatial__dur mono">{duration}</span>}
                     </div>
