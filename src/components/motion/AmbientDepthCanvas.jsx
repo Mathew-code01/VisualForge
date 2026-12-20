@@ -56,7 +56,10 @@ export default function AmbientDepthCanvas({ className = "" }) {
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
     let t = 0;
+    let running = false;
+
     const render = () => {
+      if (!running) return;
       t += 0.004;
       ctx.clearRect(0, 0, width, height);
 
@@ -78,10 +81,33 @@ export default function AmbientDepthCanvas({ className = "" }) {
       rafId = window.requestAnimationFrame(render);
     };
 
-    rafId = window.requestAnimationFrame(render);
+    // Only animate while the canvas is actually on screen and the tab is
+    // visible. Otherwise the loop burns battery for nothing.
+    let onScreen = true;
+    const sync = () => {
+      const shouldRun = onScreen && !document.hidden;
+      if (shouldRun && !running) {
+        running = true;
+        rafId = window.requestAnimationFrame(render);
+      } else if (!shouldRun && running) {
+        running = false;
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(canvas);
+    document.addEventListener("visibilitychange", sync);
+    sync();
 
     return () => {
+      running = false;
       window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
     };
