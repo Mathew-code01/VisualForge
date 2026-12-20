@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Play } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
@@ -22,7 +22,12 @@ import Seo from "../components/Seo";
 import AmbientDepthCanvas from "../components/motion/AmbientDepthCanvas";
 import CinematicFrame from "../components/motion/CinematicFrame";
 import SpatialShowcase from "../components/motion/SpatialShowcase";
-import FilmStrip from "../components/motion/FilmStrip";
+import FilmStrip from "../components/home/FilmStrip";
+import HeroScreen from "../components/home/HeroScreen";
+import LayerScene from "../components/home/LayerScene";
+import ProcessTimeline from "../components/home/ProcessTimeline";
+import ClosingFan from "../components/home/ClosingFan";
+import "../styles/pages/home-cinema.css";
 import "../styles/pages/homeExperience.css";
 
 function ProjectPoster({ project, index }) {
@@ -110,22 +115,12 @@ export default function Home() {
       {/* ============================================================
           1. FULL-BLEED CINEMATIC HERO
       ============================================================ */}
-      <section className="cinema-hero" data-theme="dark">
-        <div className="cinema-hero__backdrop" aria-hidden="true">
-          {hero && status === "ready" ? (
-            <SmartVideo project={hero} className="cinema-hero__video" threshold={0.05} />
-          ) : (
-            <div className="cinema-hero__fallback" />
-          )}
-          <div className="cinema-hero__scrim" />
-          <div className="cinema-hero__spotlight" />
-        </div>
+      <section className="hero2" data-theme="dark">
+        <AmbientDepthCanvas className="hero2__canvas" />
 
-        <AmbientDepthCanvas className="cinema-hero__canvas" />
-
-        <div className="cinema-hero__content">
+        <div className="hero2__grid">
           <motion.div
-            className="cinema-hero__copy"
+            className="hero2__copy"
             variants={heroContainer}
             initial="hidden"
             animate="show"
@@ -135,23 +130,21 @@ export default function Home() {
             </motion.p>
 
             <motion.h1 variants={heroItem}>
-              {content.home.headlineLine1}
-              <br />
+              {content.home.headlineLine1}{" "}
               <em>{content.home.headlineEmphasis}</em> {content.home.headlineLine2}
             </motion.h1>
 
-            <motion.p className="cinema-hero__lead" variants={heroItem}>
+            <motion.p className="hero2__lead" variants={heroItem}>
               {content.home.subheadline}
             </motion.p>
 
-            <motion.div className="cinema-hero__actions" variants={heroItem}>
+            <motion.div className="hero2__actions" variants={heroItem}>
               <Link to="/work" className="btn btn-primary btn-lg">
                 Explore Work <ArrowRight size={16} aria-hidden="true" />
               </Link>
               {hero ? (
                 <Link to={`/work/${hero.id}`} className="btn btn-secondary btn-lg">
-                  <Play size={15} fill="currentColor" aria-hidden="true" />
-                  Watch Featured Film
+                  Watch Featured Film <ArrowUpRight size={16} aria-hidden="true" />
                 </Link>
               ) : (
                 <Link to="/contact" className="btn btn-secondary btn-lg">
@@ -161,39 +154,19 @@ export default function Home() {
             </motion.div>
           </motion.div>
 
-          <div className="cinema-hero__footer">
-            <div className="cinema-hero__now-playing">
-              <span className="mono cinema-hero__label">
-                {hero ? "Now featured" : "Film archive"}
-              </span>
-              {hero ? (
-                <Link to={`/work/${hero.id}`} className="cinema-hero__film-link">
-                  <strong>{hero.title || "Untitled film"}</strong>
-                  {hero.category && <span>{hero.category}</span>}
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </Link>
-              ) : (
-                <span className="cinema-hero__status">
-                  {status === "loading"
-                    ? "Loading published films…"
-                    : status === "error"
-                      ? "Archive temporarily unavailable"
-                      : `${projects.length} films ready`}
-                </span>
-              )}
-            </div>
+          <HeroScreen hero={hero} status={status} />
+        </div>
 
-            <a
-              href="#spatial-reel"
-              className="cinema-hero__scroll"
-              aria-label="Scroll to featured films"
-            >
-              <span className="mono">
-                {status === "ready" ? `${String(projects.length).padStart(2, "0")} films` : "Scroll"}
-              </span>
-              <ArrowDownRight size={18} aria-hidden="true" />
-            </a>
-          </div>
+        <div className="hero2__foot">
+          <span className="mono hero2__count">
+            {status === "ready" && projects.length > 0
+              ? `${String(projects.length).padStart(2, "0")} films in the archive`
+              : "Film archive"}
+          </span>
+          <a href="#spatial-reel" className="hero2__scroll" aria-label="Scroll to featured films">
+            <span className="mono">Scroll</span>
+            <ArrowDownRight size={18} aria-hidden="true" />
+          </a>
         </div>
       </section>
 
@@ -299,43 +272,14 @@ export default function Home() {
       {/* ============================================================
           5. SERVICES
       ============================================================ */}
-      <section className="home-services" data-theme="dark">
-        <div className="home-services__intro">
-          <p className="experience-kicker">
-            <span aria-hidden="true" /> Post-production disciplines
-          </p>
-          <h2>
-            {content.home.servicesTitle}
-            <br />
-            <em>{content.home.servicesEmphasis}</em>
-          </h2>
-          <p>{content.home.servicesDescription}</p>
-          <Link to="/services" className="vf-link">
-            See services <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </div>
-
-        <motion.div
-          className="home-services__list"
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="show"
-          viewport={VIEWPORT_ONCE}
-        >
-          {content.services.map((service) => (
-            <motion.div key={service.id} variants={staggerItem}>
-              <Link to={`/services#${service.id}`} className="home-service-row">
-                <span className="home-service-row__n mono">{service.number}</span>
-                <div>
-                  <h3>{service.name}</h3>
-                  <p>{service.summary}</p>
-                </div>
-                <ArrowUpRight size={18} aria-hidden="true" />
-              </Link>
-            </motion.div>
-          ))}
-        </motion.div>
-      </section>
+      <LayerScene
+        kicker="Post-production disciplines"
+        title={content.home.servicesTitle}
+        emphasis={content.home.servicesEmphasis}
+        description={content.home.servicesDescription}
+        services={content.services}
+        poster={(selected[0] || hero || projects[0])?.thumbnail || ""}
+      />
 
       {/* ============================================================
           6. PROCESS
@@ -357,12 +301,7 @@ export default function Home() {
             </Link>
           </div>
         </div>
-        <div className="home-approach__steps mono">
-          <span>01 / Brief</span>
-          <span>02 / Shape</span>
-          <span>03 / Refine</span>
-          <span>04 / Finish</span>
-        </div>
+        <ProcessTimeline steps={["Brief", "Shape", "Refine", "Finish"]} />
       </section>
 
       {/* ============================================================
@@ -385,6 +324,7 @@ export default function Home() {
             Start a conversation <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
         </div>
+        <ClosingFan projects={projects} />
       </section>
     </div>
   );
