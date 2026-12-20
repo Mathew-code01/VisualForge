@@ -1,13 +1,32 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Seo from "../components/Seo";
+import SmartVideo from "../components/SmartVideo";
+import { getVideos } from "../firebase/uploadVideo.js";
+import { selectPublicVideos } from "../firebase/publicVideos.js";
+import useMediaPlacements, { resolvePlacedVideo } from "../hooks/useMediaPlacements.js";
 import useSiteContent from "../hooks/useSiteContent.js";
 import { VIEWPORT_ONCE, heroContainer, heroItem, staggerContainer, staggerItem } from "../utils/motion";
 import "../styles/pages/editorialPages.css";
 
 export default function Services() {
   const content = useSiteContent();
+  const placements = useMediaPlacements();
+  const [videos, setVideos] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    getVideos()
+      .then((items) => {
+        if (active) setVideos(selectPublicVideos(items, "services"));
+      })
+      .catch((error) => console.error("Services media load failed:", error));
+    return () => { active = false; };
+  }, []);
+
+  const serviceFilm = resolvePlacedVideo(videos, placements, "servicesHero", "services");
 
   return (
     <div className="editorial-page services-page">
@@ -17,6 +36,14 @@ export default function Services() {
       />
 
       <header className="editorial-hero editorial-hero--dark" data-theme="dark">
+        <div className="editorial-hero__media" aria-hidden="true">
+          {serviceFilm ? (
+            <SmartVideo project={serviceFilm} className="editorial-hero__video" threshold={0.08} rootMargin="120px" />
+          ) : (
+            <div className="editorial-hero__media-fallback" />
+          )}
+          <div className="editorial-hero__scrim" />
+        </div>
         <motion.div
           variants={heroContainer}
           initial="hidden"
