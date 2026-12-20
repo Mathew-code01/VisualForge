@@ -10,6 +10,10 @@ import {
 } from "lucide-react";
 
 import Seo from "../components/Seo";
+import SmartVideo from "../components/SmartVideo";
+import { getVideos } from "../firebase/uploadVideo.js";
+import { selectPublicVideos } from "../firebase/publicVideos.js";
+import useMediaPlacements, { resolvePlacedVideo } from "../hooks/useMediaPlacements.js";
 import {
   buildMailtoFallback,
   submitContactEnquiry,
@@ -89,6 +93,20 @@ export default function Contact() {
   const [searchParams] = useSearchParams();
   const initialService = searchParams.get("service") || "";
   const initialProject = searchParams.get("project") || "";
+  const placements = useMediaPlacements();
+  const [videos, setVideos] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    getVideos()
+      .then((items) => {
+        if (active) setVideos(selectPublicVideos(items, "work"));
+      })
+      .catch((error) => console.error("Contact media load failed:", error));
+    return () => { active = false; };
+  }, []);
+
+  const contactFilm = resolvePlacedVideo(videos, placements, "contactFeature", "contact");
 
   const [openFaq, setOpenFaq] = useState(0);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -222,6 +240,11 @@ export default function Contact() {
           1. HERO (Dark)
       ============================================================ */}
       <header className="contact-hero" data-theme="dark">
+        <div className="contact-hero__media" aria-hidden="true">
+          {contactFilm ? (
+            <SmartVideo project={contactFilm} threshold={0.08} rootMargin="120px" />
+          ) : null}
+        </div>
         <div className="contact-hero__inner">
           <motion.div
             variants={heroContainer}
