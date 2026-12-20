@@ -4,6 +4,7 @@ import "./index.css";
 import "./styles/globals.css";
 import "./styles/theme.css";
 import "./styles/layout.css";
+import "./styles/cinematic-refinement.css";
 
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
