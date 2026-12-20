@@ -4,6 +4,7 @@ import { createApp } from "./index.js";
 import { createContactHandler } from "./functions/contact.js";
 import { createContentHandlers } from "./functions/content.js";
 import { createEnquiriesHandlers } from "./functions/enquiries.js";
+import { createMediaPlacementsHandlers } from "./functions/mediaPlacements.js";
 
 function createFakeDb() {
   const stores = {
@@ -89,6 +90,7 @@ test("API enforces admin auth on protected routes and supports full enquiry/CMS 
     contact: createContactHandler({ db: fakeDb }),
     enquiriesHandlers: createEnquiriesHandlers({ db: fakeDb }),
     contentHandlers: createContentHandlers({ db: fakeDb }),
+    mediaPlacementsHandlers: createMediaPlacementsHandlers({ db: fakeDb }),
   });
 
   const { server, baseUrl } = await startServer(app);
@@ -108,6 +110,7 @@ test("API enforces admin auth on protected routes and supports full enquiry/CMS 
       ["POST", "/api/deleteVimeo"],
       ["GET", "/api/admin/enquiries"],
       ["PUT", "/api/admin/content"],
+      ["PUT", "/api/admin/media-placements"],
     ];
 
     for (const [method, path] of protectedChecks) {
@@ -166,6 +169,23 @@ test("API enforces admin auth on protected routes and supports full enquiry/CMS 
     const updatedContent = await fetch(`${baseUrl}/api/content`).then((r) => r.json());
     assert.equal(updatedContent.source, "firestore");
     assert.equal(updatedContent.content.home.kicker, "Edited in CMS");
+
+    // Media placements public read -> admin write -> public read
+    const initialPlacements = await fetch(`${baseUrl}/api/media-placements`).then((r) => r.json());
+    assert.equal(initialPlacements.success, true);
+
+    const savePlacementRes = await fetch(`${baseUrl}/api/admin/media-placements`, {
+      method: "PUT",
+      headers: {
+        Authorization: "Bearer valid-admin",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ homeHero: { videoId: "vid-11", enabled: true } }),
+    });
+    assert.equal(savePlacementRes.status, 200);
+
+    const updatedPlacements = await fetch(`${baseUrl}/api/media-placements`).then((r) => r.json());
+    assert.equal(updatedPlacements.placements.homeHero.videoId, "vid-11");
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
