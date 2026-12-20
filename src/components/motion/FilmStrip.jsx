@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowUpRight, Play } from "lucide-react";
 import { formatDuration } from "../../utils/media.js";
 import "../../styles/components/motion.css";
@@ -18,7 +18,7 @@ export default function FilmStrip({ projects = [], label = "Archive reel" }) {
     offset: ["start end", "end start"],
   });
 
-  const x = useTransform(scrollYProgress, [0, 1], ["0%", "-10%"]);
+  const x = useSpring(useTransform(scrollYProgress, [0, 1], ["1%", "-18%"]), { stiffness: 72, damping: 25, mass: 0.8 });
 
   if (!projects.length) return null;
 
