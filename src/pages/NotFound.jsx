@@ -1,49 +1,38 @@
-// src/pages/NotFound.jsx
-// src/pages/NotFound.jsx
-// src/pages/NotFound.jsx
-// src/pages/NotFound.jsx
 import { Link } from "react-router-dom";
-import { FiArrowLeft, FiPlay } from "react-icons/fi"; // Switched to more "Action" based icons
-import SiteHeader from "../components/layout/SiteHeader";
-import SiteFooter from "../components/layout/SiteFooter";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import Seo from "../components/Seo";
 import "../styles/pages/notfound.css";
 
 export default function NotFound() {
   return (
-    <div className="notfound-root">
-      <SiteHeader />
-      
-      <main className="notfound-main">
-        {/* Vibrant Accent Orb - Matches the high-end design aesthetic */}
-        <div className="notfound-vibrant-orb" />
-        
-        <div className="notfound-container">
-          <div className="notfound-visual">
-            <h1 className="notfound-404">404</h1>
-            <div className="notfound-line-accent" />
-          </div>
+    <section className="notfound-page" data-theme="dark">
+      <Seo
+        title="Page not found — Big Day"
+        description="The requested page could not be found."
+        noIndex
+      />
 
-          <div className="notfound-text-content">
-            <span className="notfound-tagline">Sequence Interrupted</span>
-            <h2 className="notfound-title">Scene Not Found.</h2>
-            <p className="notfound-description">
-              The asset you're looking for either never made the final cut 
-              or has been moved to a new directory.
-            </p>
+      <div className="notfound-shell">
+        <p className="eyebrow">404 / Route missing</p>
+        <h1>
+          This frame is <em>not in the cut.</em>
+        </h1>
+        <p className="notfound-desc">
+          The page or project link you requested could not be found or is no
+          longer available.
+        </p>
 
-            <div className="notfound-actions">
-              <Link to="/" className="btn-vibrant">
-                <FiArrowLeft /> <span>Return to Index</span>
-              </Link>
-              <Link to="/work" className="btn-outline">
-                <FiPlay /> <span>Explore Archive</span>
-              </Link>
-            </div>
-          </div>
+        <div className="notfound-actions">
+          <Link to="/" className="btn btn-primary">
+            <ArrowLeft size={15} aria-hidden="true" />
+            Return Home
+          </Link>
+          <Link to="/work" className="btn btn-secondary">
+            Browse Work
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
-      </main>
-
-      <SiteFooter />
-    </div>
+      </div>
+    </section>
   );
 }

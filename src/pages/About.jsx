@@ -1,398 +1,197 @@
-﻿// src/pages/About.jsx
-
-// src/pages/About.jsx
-// src/pages/About.jsx
-// src/pages/About.jsx
-// src/pages/About.jsx
-
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  Eye,
-  Layers,
-  Sparkles,
-  Compass,
-  Users,
-  Quote,
-} from "lucide-react";
-
-import SmartVideo from "../components/SmartVideo";
+import { motion } from "framer-motion";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import Seo from "../components/Seo";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
-
-import aflluxeLogo from "../assets/trusted/AFLLUXE-04.png";
-import coloredBlackLogo from "../assets/trusted/Colored black.png";
-import expetHubLogo from "../assets/trusted/Expet hub-05.png";
-import newkrooLogo from "../assets/trusted/newkroo-logo-BBgxBlWa.png";
-import ziboraLogo from "../assets/trusted/Zibora LOGO-02.png";
-import zidexLogo from "../assets/trusted/zidex-logo-master.png";
-
-import "../styles/pages/about.css";
-
-const EASE = [0.16, 1, 0.3, 1];
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 36 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
-};
-
-const stagger = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
-};
-
-const staggerItem = {
-  hidden: { opacity: 0, y: 22 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
-};
-
-const PILLARS = [
-  {
-    label: "Editorial focus",
-    text: "Each cut should move the story forward.",
-  },
-  {
-    label: "Visual hierarchy",
-    text: "Design thinking helps the frame communicate clearly.",
-  },
-  {
-    label: "Considered finish",
-    text: "The final picture, sound and format serve the intended viewing context.",
-  },
-];
-
-const VALUES = [
-  { icon: Eye, title: "Clarity", text: "Keep the central idea easy to follow." },
-  { icon: Layers, title: "Craft", text: "Give pacing, picture and sound equal attention." },
-  { icon: Sparkles, title: "Curiosity", text: "Look for the strongest moments in the material." },
-  { icon: Users, title: "Collaboration", text: "Use feedback to refine the cut against the brief." },
-];
-
-const THINKING_STEPS = [
-  { number: "01", title: "Select", icon: Eye, text: "Find the moments that carry the story." },
-  { number: "02", title: "Shape", icon: Layers, text: "Set structure, rhythm and visual direction." },
-  { number: "03", title: "Edit", icon: Sparkles, text: "Build a cut and refine it through review." },
-  { number: "04", title: "Finish", icon: Quote, text: "Prepare picture, sound and agreed deliverables." },
-];
-
-const TRUSTED_LOGOS = [
-  { name: "AFL Luxe", src: aflluxeLogo },
-  { name: "Colored Black", src: coloredBlackLogo },
-  { name: "ExPet Hub", src: expetHubLogo },
-  { name: "Newkroo", src: newkrooLogo },
-  { name: "Zibora", src: ziboraLogo },
-  { name: "Zidex", src: zidexLogo },
-];
-
-const MASONRY_SPANS = ["tall", "normal", "wide", "normal", "wide", "tall"];
-
-function sortNewestFirst(items) {
-  return [...items].sort((a, b) => {
-    const aTime = a?.createdAt?.seconds ?? Number(a?.year ?? 0);
-    const bTime = b?.createdAt?.seconds ?? Number(b?.year ?? 0);
-    return bTime - aTime;
-  });
-}
+import { sortProjects } from "../utils/media.js";
+import { staggerContainer, staggerItem } from "../utils/motion.js";
+import useSiteContent from "../hooks/useSiteContent.js";
+import "../styles/pages/editorialPages.css";
 
 export default function About() {
-  const shouldReduceMotion = useReducedMotion();
-  const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const content = useSiteContent();
+  const [film, setFilm] = useState(null);
+  const [status, setStatus] = useState("loading");
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    async function load() {
-      try {
-        const result = await getVideos();
-        if (!controller.signal.aborted) {
-          setVideos(selectPublicVideos(result, "about"));
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error("About video load failed:", error);
-          setVideos([]);
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-
-    load();
-    return () => controller.abort();
+    let active = true;
+    getVideos()
+      .then((items) => {
+        if (!active) return;
+        const selected = selectPublicVideos(items, "about").filter(
+          (item) => item.thumbnail
+        );
+        const prioritized = sortProjects(selected, "featured");
+        setFilm(prioritized[0] || null);
+        setStatus("ready");
+      })
+      .catch((error) => {
+        console.error("About project load failed:", error);
+        if (active) setStatus("error");
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const ordered = useMemo(() => sortNewestFirst(videos), [videos]);
-
-  const heroProject = ordered[0] || null;
-  const storyProject = ordered[1] || ordered[0] || null;
-  const philosophyProject = ordered[2] || ordered[0] || null;
-  const ctaProject = ordered[3] || ordered[0] || null;
-  const cultureProjects = useMemo(() => ordered.slice(0, 6), [ordered]);
-
-  const viewport = { once: true, margin: "-100px" };
-  const motionProps = shouldReduceMotion
-    ? {}
-    : { initial: "hidden", whileInView: "show", viewport };
-
   return (
-    <main className="about-page">
-      {/* ============================================================
-          1 â€” HERO (dark)
-      ============================================================ */}
+    <div className="editorial-page about-page">
+      <Seo
+        title="About — Big Day"
+        description="A design-led approach to video editing, visual storytelling, and post-production."
+      />
 
-      <section className="about-hero theme-dark" data-theme="dark">
-        {!loading && (
-          <div className="about-hero__media">
-            <SmartVideo project={heroProject} className="about-hero__video" />
-            <div className="about-hero__overlay" />
-          </div>
-        )}
-
-        <div className="about-hero__glow" aria-hidden="true" />
-
-        <div className="container about-hero__inner">
-          <motion.div
-            variants={stagger}
-            initial={shouldReduceMotion ? false : "hidden"}
-            animate={shouldReduceMotion ? undefined : "show"}
+      <header
+        className="editorial-hero editorial-hero--light"
+        data-theme="light"
+      >
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          animate="show"
+          className="editorial-hero__top"
+        >
+          <motion.p
+            className="editorial-eyebrow editorial-eyebrow--light"
+            variants={staggerItem}
           >
-            <motion.span className="eyebrow" variants={staggerItem}>
-              About
-            </motion.span>
-
-            <motion.h1 className="about-hero__title" variants={staggerItem}>
-              Video, shaped with
-              <br />
-              a designer&apos;s <span className="gradient-text">eye.</span>
-            </motion.h1>
-
-            <motion.p className="about-hero__text" variants={staggerItem}>
-              Big Day brings a design-led perspective to editorial video and post-production: clear hierarchy, considered pacing and thoughtful finishing.
-            </motion.p>
-
-            <motion.div className="about-hero__actions" variants={staggerItem}>
-              <Link to="/work" className="btn btn-secondary btn-lg">
-                Our Work
-              </Link>
-
-              <Link to="/contact" className="btn btn-primary btn-lg">
-                Start a Project
-                <ArrowRight size={16} strokeWidth={2} />
-              </Link>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          2 â€” OUR STORY (light)
-      ============================================================ */}
-
-      <section className="section about-story theme-light" data-theme="light">
-        <div className="container">
-          <div className="about-story__grid">
-            <motion.div className="about-story__media media-frame" variants={fadeUp} {...motionProps}>
-              <SmartVideo project={storyProject} className="about-media" />
-            </motion.div>
-
-            <motion.div className="about-story__content" variants={stagger} {...motionProps}>
-              <motion.span className="eyebrow" variants={staggerItem}>
-                Our Story
-              </motion.span>
-
-              <motion.h2 className="about-story__title" variants={staggerItem}>
-                Design thinking, applied to the edit.
-              </motion.h2>
-
-              <motion.p className="about-story__text" variants={staggerItem}>
-                A path through graphic design and UX design led to video editing. That perspective continues in the work: clear visual hierarchy, considered pacing and a deliberate finish.
-              </motion.p>
-            </motion.div>
-          </div>
-
-          <motion.div className="about-story__pillars" variants={stagger} {...motionProps}>
-            {PILLARS.map((pillar) => (
-              <motion.div className="about-story__pillar" key={pillar.label} variants={staggerItem}>
-                <span className="about-story__pillar-label">{pillar.label}</span>
-                <p>{pillar.text}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          3 â€” OUR VALUES (dark)
-      ============================================================ */}
-
-      <section className="section about-values theme-dark" data-theme="dark">
-        <div className="container">
-          <motion.span className="eyebrow" variants={fadeUp} {...motionProps}>
-            Our Values
-          </motion.span>
-
-          <motion.div className="about-values__grid" variants={stagger} {...motionProps}>
-            {VALUES.map((value) => {
-              const Icon = value.icon;
-
-              return (
-                <motion.div
-                  className="about-values__card glass"
-                  key={value.title}
-                  variants={staggerItem}
-                  whileHover={shouldReduceMotion ? undefined : { y: -6 }}
-                  transition={{ duration: 0.3, ease: EASE }}
-                >
-                  <span className="about-values__icon">
-                    <Icon size={22} strokeWidth={1.6} aria-hidden="true" />
-                  </span>
-                  <h3 className="about-values__title">{value.title}</h3>
-                  <p className="about-values__text">{value.text}</p>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          4 â€” BY THE NUMBERS (light)
-      ============================================================ */}
-
-      {/* ============================================================
-          5 â€” OUR PHILOSOPHY (dark)
-      ============================================================ */}
-
-      <section className="section about-philosophy theme-dark" data-theme="dark">
-        <div className="container">
-          <div className="about-philosophy__grid">
-            <motion.div className="about-philosophy__content" variants={stagger} {...motionProps}>
-              <Quote size={32} strokeWidth={1.4} className="about-philosophy__icon" aria-hidden="true" />
-
-              <motion.h2 className="about-philosophy__quote" variants={staggerItem}>
-                We shape footage into focused films.
-                <br />
-                <span className="gradient-text">Story, rhythm and finish.</span>
-              </motion.h2>
-            </motion.div>
-
-            <motion.div className="about-philosophy__media media-frame" variants={fadeUp} {...motionProps}>
-              <SmartVideo project={philosophyProject} className="about-media" />
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          6 â€” HOW WE THINK (light)
-      ============================================================ */}
-
-      <section className="section about-thinking theme-light" data-theme="light">
-        <div className="container">
-          <motion.span className="eyebrow" variants={fadeUp} {...motionProps}>
-            How We Think
-          </motion.span>
-
-          <motion.div className="about-thinking__row" variants={stagger} {...motionProps}>
-            <span className="about-thinking__line" aria-hidden="true" />
-
-            {THINKING_STEPS.map((step) => {
-              const Icon = step.icon;
-
-              return (
-                <motion.div className="about-thinking__step" key={step.number} variants={staggerItem}>
-                  <span className="about-thinking__dot" aria-hidden="true">
-                    <Icon size={17} strokeWidth={1.8} />
-                  </span>
-                  <span className="about-thinking__number mono">{step.number}</span>
-                  <h3 className="about-thinking__title">{step.title}</h3>
-                  <p className="about-thinking__text">{step.text}</p>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          7 â€” STUDIO CULTURE (dark)
-      ============================================================ */}
-
-      <section className="section about-culture theme-dark" data-theme="dark">
-        <div className="container">
-          <motion.span className="eyebrow" variants={fadeUp} {...motionProps}>
-            Selected Work
-          </motion.span>
-
-          <motion.div className="about-culture__grid" variants={stagger} {...motionProps}>
-            {cultureProjects.map((project, index) => (
-              <motion.div
-                key={`${project?.id || "culture"}-${index}`}
-                className={`about-culture__cell about-culture__cell--${MASONRY_SPANS[index % MASONRY_SPANS.length]}`}
-                variants={staggerItem}
-              >
-                <SmartVideo project={project} className="about-media" />
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          8 â€” RECOGNITION (light)
-      ============================================================ */}
-
-      <section className="section about-recognition theme-light" data-theme="light">
-        <div className="container">
-          <motion.span className="eyebrow" variants={fadeUp} {...motionProps}>
-            Selected Brand Marks
-          </motion.span>
-
-          <div className="about-recognition__marquee">
-            <div className="about-recognition__track">
-              {[...TRUSTED_LOGOS, ...TRUSTED_LOGOS].map((logo, index) => (
-                <div className="about-recognition__item" key={`${logo.name}-${index}`}>
-                  <img src={logo.src} alt={logo.name} className="about-recognition__logo" loading="lazy" />
-                </div>
-              ))}
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      {/* ============================================================
-          9 â€” FINAL CTA (dark)
-      ============================================================ */}
-
-      <section className="about-cta theme-dark" data-theme="dark">
-        {!loading && (
-          <div className="about-cta__media">
-            <SmartVideo project={ctaProject} className="about-cta__video" />
-            <div className="about-cta__overlay" />
-          </div>
-        )}
-
-        <motion.div className="container about-cta__inner" variants={stagger} {...motionProps}>
-          <motion.h2 className="about-cta__title" variants={staggerItem}>
-            Let&apos;s create something people remember.
-          </motion.h2>
-
-          <motion.div className="about-cta__actions" variants={staggerItem}>
-            <Link to="/contact" className="btn btn-primary btn-lg">
-              Start a Project
-              <ArrowRight size={16} strokeWidth={2} />
-            </Link>
-
-            <Link to="/work" className="btn btn-secondary btn-lg">
-              View Our Work
-            </Link>
-          </motion.div>
+            <span aria-hidden="true" /> {content.about.kicker}
+          </motion.p>
+          <motion.h1 variants={staggerItem}>
+            {content.about.headlineLine1}
+            <br />
+            <em>{content.about.headlineEmphasis}</em>
+          </motion.h1>
         </motion.div>
+
+        <div className="editorial-hero__bottom">
+          <p>{content.about.lead}</p>
+          <span className="editorial-index mono">ABOUT / BIG DAY</span>
+        </div>
+      </header>
+
+      <section className="about-evolution" data-theme="dark">
+        <div className="about-evolution__intro">
+          <p className="editorial-eyebrow">
+            <span aria-hidden="true" /> A creative evolution
+          </p>
+          <h2>
+            {content.about.evolutionTitle}
+            <br />
+            <em>{content.about.evolutionEmphasis}</em>
+          </h2>
+        </div>
+        <p className="about-evolution__copy">{content.about.evolutionCopy}</p>
+        <ol className="about-evolution__path">
+          <li>
+            <span className="mono">01</span>
+            <strong>Graphic design</strong>
+          </li>
+          <li>
+            <span className="mono">02</span>
+            <strong>UX design</strong>
+          </li>
+          <li>
+            <span className="mono">03</span>
+            <strong>Video editing</strong>
+          </li>
+        </ol>
       </section>
-    </main>
+
+      <section className="about-film" data-theme="light">
+        <div className="about-film__copy">
+          <p className="editorial-eyebrow editorial-eyebrow--light">
+            In the work
+          </p>
+          <h2>
+            Every cut is a sequence of <em>decisions.</em>
+          </h2>
+          <p>
+            What to hold. What to leave out. Where a pause can speak, and where
+            the picture needs to move. The edit is built around those
+            choices—not a formula.
+          </p>
+          <Link to="/work" className="vf-link">
+            Explore the work <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+
+        <Link
+          to={film ? `/work/${film.id}` : "/work"}
+          className="about-film__image"
+          aria-label={
+            film
+              ? `View ${film.title || "selected film"}`
+              : "Explore published work"
+          }
+        >
+          {film?.thumbnail ? (
+            <img src={film.thumbnail} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <div
+              className={`about-film__empty ${status === "loading" ? "vf-skeleton" : ""}`}
+              role={status === "error" ? "alert" : status === "loading" ? "status" : undefined}
+            >
+              {status === "error"
+                ? "Published work could not be loaded."
+                : status === "loading"
+                  ? "Loading published work…"
+                  : "Explore the published work archive."}
+            </div>
+          )}
+          {film && (
+            <span className="about-film__caption">
+              <span>{film.title || "Selected film"}</span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </span>
+          )}
+        </Link>
+      </section>
+
+      <section className="about-principles" data-theme="light">
+        <p className="editorial-eyebrow editorial-eyebrow--light">
+          A few principles
+        </p>
+        <div className="about-principles__grid">
+          <article>
+            <span className="mono">01</span>
+            <h3>Story first</h3>
+            <p>Every sequence earns its place by moving the idea forward.</p>
+          </article>
+          <article>
+            <span className="mono">02</span>
+            <h3>Design with intent</h3>
+            <p>
+              Composition, pace, and visual hierarchy all work together.
+            </p>
+          </article>
+          <article>
+            <span className="mono">03</span>
+            <h3>Finish with care</h3>
+            <p>
+              Picture, sound, and agreed formats are part of the same edit.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section className="editorial-close editorial-close--dark" data-theme="dark">
+        <div>
+          <p className="editorial-eyebrow">
+            <span aria-hidden="true" /> A project begins with a conversation
+          </p>
+          <h2>
+            Let&apos;s find the
+            <br />
+            <em>right cut.</em>
+          </h2>
+        </div>
+        <Link to="/contact" className="vf-link">
+          Start a project <ArrowRight size={17} aria-hidden="true" />
+        </Link>
+      </section>
+    </div>
   );
 }

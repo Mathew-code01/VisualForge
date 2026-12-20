@@ -1,65 +1,145 @@
 // src\components\work\ProjectMeta.jsx
+// src/components/work/ProjectMeta.jsx
 
+import { memo } from "react";
 import { Link } from "react-router-dom";
-import { FiArrowUpRight } from "react-icons/fi";
+import {
+  FiArrowUpRight,
+  FiPlay,
+} from "react-icons/fi";
+
 import "../../styles/components/projectMeta.css";
 
 /* ================================================================
    PROJECT META
-   ------------------------------------------------
-   Single project row used by the Section 03 archive.
+   ----------------------------------------------------------------
+   Premium editorial archive row.
+
+   Used by:
+   - ProjectArchive.jsx
+
+   Design goals:
+   • Large editorial typography
+   • Premium hover interaction
+   • Smooth transitions
+   • Fully responsive
 ================================================================ */
 
-const ProjectMeta = ({ work, index }) => {
+const ProjectMeta = memo(({ work, index }) => {
   const projectNumber = String(index + 1).padStart(2, "0");
 
-  const title = work.title || `Project ${projectNumber}`;
-
-  const category = work.category || "Creative Direction";
-
-  const year = work.year || new Date().getFullYear();
+  const {
+    id,
+    title = `Project ${projectNumber}`,
+    category = "Creative Direction",
+    description = "Selected project from the archive.",
+    thumbnail = "",
+    year = new Date().getFullYear(),
+    client = "Confidential",
+  } = work;
 
   return (
     <Link
-      to={`/work/${work.id}`}
+      to={`/work/${id}`}
       className="project-meta"
-      aria-label={`View project: ${title}`}
+      aria-label={`Open ${title}`}
     >
-      {/* PROJECT NUMBER */}
+      {/* ==========================================
+          Background Effects
+      ========================================== */}
+
+      <span className="project-meta-border" />
+
+      <span className="project-meta-glow" />
+
+      {/* ==========================================
+          Number
+      ========================================== */}
 
       <div className="project-meta-number">
         <span>{projectNumber}</span>
       </div>
 
-      {/* PROJECT INFORMATION */}
+      {/* ==========================================
+          Main Content
+      ========================================== */}
 
-      <div className="project-meta-main">
-        <h3 className="project-meta-title">{title}</h3>
+      <div className="project-meta-content">
+        <div className="project-meta-top">
+          <span className="project-meta-category">
+            {category}
+          </span>
 
-        <span className="project-meta-category">{category}</span>
+          <span className="project-meta-client">
+            {client}
+          </span>
+        </div>
+
+        <h3 className="project-meta-title">
+          {title}
+        </h3>
+
+        <p className="project-meta-description">
+          {description}
+        </p>
       </div>
 
-      {/* YEAR */}
+      {/* ==========================================
+          Thumbnail Preview
+      ========================================== */}
 
-      <div className="project-meta-year">
-        <span>{year}</span>
+      <div className="project-meta-preview">
+        {thumbnail ? (
+          <img
+            src={thumbnail}
+            alt={`${title} preview`}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="project-meta-placeholder">
+            <FiPlay />
+
+            <span>Preview</span>
+          </div>
+        )}
       </div>
 
-      {/* VIEW PROJECT */}
+      {/* ==========================================
+          Meta
+      ========================================== */}
 
-      <div className="project-meta-action">
-        <span className="project-meta-action-label">View project</span>
-
-        <span className="project-meta-action-icon">
-          <FiArrowUpRight />
+      <div className="project-meta-side">
+        <span className="project-meta-year">
+          {year}
         </span>
+
+        <div className="project-meta-action">
+          <span>
+            View Project
+          </span>
+
+          <span className="project-meta-icon">
+            <FiArrowUpRight />
+          </span>
+        </div>
       </div>
 
-      {/* HOVER LINE */}
+      {/* ==========================================
+          Mobile Footer
+      ========================================== */}
 
-      <span className="project-meta-hover-line" />
+      <div className="project-meta-mobile">
+        <span>{category}</span>
+
+        <span>{year}</span>
+
+        <FiArrowUpRight />
+      </div>
     </Link>
   );
-};
+});
+
+ProjectMeta.displayName = "ProjectMeta";
 
 export default ProjectMeta;
