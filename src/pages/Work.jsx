@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Play, RotateCcw, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, RotateCcw, Search } from "lucide-react";
 
 import SmartVideo from "../components/SmartVideo";
 import Seo from "../components/Seo";
@@ -35,9 +35,6 @@ function WorkCard({ project, index }) {
             <span className="work-card__duration mono">{durationLabel}</span>
           )}
 
-          <span className="work-card__play" aria-hidden="true">
-            <Play size={16} fill="currentColor" />
-          </span>
         </div>
 
         <div className="work-card__body">
