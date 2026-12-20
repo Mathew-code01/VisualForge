@@ -618,3 +618,9 @@
     transition: none;
   }
 }
+
+
+/* Keep peripheral films legible in the spatial deck; depth comes from geometry, not blur. */
+.vf-spatial__card:not(.is-active) {
+  filter: none !important;
+}
