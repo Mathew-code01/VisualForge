@@ -9,7 +9,6 @@ import {
   Clock,
   Film,
   Mail,
-  Play,
   Share2,
 } from "lucide-react";
 
@@ -283,27 +282,17 @@ export default function WorkDetail() {
         jsonLd={videoJsonLd}
       />
 
-      <nav className="wd-actionbar" data-theme="dark" aria-label="Project navigation">
-        <div className="wd-actionbar__inner">
-          <Link to="/work" className="wd-actionbar__back">
-            <ArrowLeft size={15} aria-hidden="true" />
-            <span>Back to Work</span>
-          </Link>
-
-          <span className="wd-actionbar__tag mono">
-            {[work.category, work.year].filter(Boolean).join(" · ") || "Selected Film"}
-          </span>
-
-          <Link
-            to={`/contact?project=${encodeURIComponent(work.title || "")}`}
-            className="wd-actionbar__cta"
-          >
-            <span>Enquire</span>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </Link>
-        </div>
-      </nav>
-
+      <section className="wd-theater" data-theme="dark">
+        <div className="wd-theater__shell">
+          <div className="wd-breadcrumb">
+            <Link to="/work" className="wd-actionbar__back">
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Back to Work</span>
+            </Link>
+            <span className="wd-actionbar__tag mono">
+              {[work.category, work.year].filter(Boolean).join(" · ") || "Selected Film"}
+            </span>
+          </div>
       <section className="wd-theater" data-theme="dark">
         <div className="wd-theater__shell">
           <div className="wd-theater__frame">
@@ -437,9 +426,6 @@ export default function WorkDetail() {
                     ) : (
                       <div className="wd-related__placeholder" aria-hidden="true" />
                     )}
-                    <span className="wd-related__play" aria-hidden="true">
-                      <Play size={14} fill="currentColor" />
-                    </span>
                   </div>
                   <h3>{item.title || "Untitled Film"}</h3>
                   {item.category && <p>{item.category}</p>}
