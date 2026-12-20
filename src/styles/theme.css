@@ -1,30 +1,36 @@
 /* ==========================================================================
-   theme.css — Big Day (VisualForge) Editorial Cinema Design System
-   Warm Paper (#f3f1ec) · Cinema Ink (#111210) · Cobalt Blue (#2f5be8)
+   theme.css — Big Day (VisualForge) 2026 Luminous Cinematic Design System
+   Deep Obsidian Black (#04060b) · Crisp White (#ffffff) · Electric Blue (#2563eb)
+   Primary Typeface: Poppins (400 / 500 / 600 / 700 / 800)
    ========================================================================== */
 
 :root {
-  /* Palette Primitives */
-  --paper-canvas: #f3f1ec;
-  --paper-elevated: #faf9f6;
-  --paper-muted: #e6e3db;
+  /* Luminous Light Surfaces */
+  --paper-canvas: #f5f7fb;
+  --paper-elevated: #ffffff;
+  --paper-muted: #e8edf6;
 
-  --ink-canvas: #111210;
-  --ink-elevated: #181916;
-  --ink-muted: #22241f;
+  /* Rich Cinematic Black Surfaces (not muddy grey) */
+  --ink-canvas: #04060b;
+  --ink-elevated: #090e1a;
+  --ink-muted: #11192c;
 
-  --ink-text: #141512;
-  --ink-text-muted: #585852;
-  --ink-text-subtle: #76756d;
+  /* High-Contrast Foreground Tokens */
+  --ink-text: #070b14;
+  --ink-text-muted: #465066;
+  --ink-text-subtle: #64708a;
 
-  --paper-text: #f4f2ed;
-  --paper-text-muted: #b5b4ac;
-  --paper-text-subtle: #8b8a82;
+  --paper-text: #ffffff;
+  --paper-text-muted: #b8c2d8;
+  --paper-text-subtle: #8895b0;
 
-  --brand-blue: #2f5be8;
-  --brand-blue-hover: #2148c7;
-  --brand-blue-soft: #8ba5ff;
-  --brand-blue-tint: rgba(47, 91, 232, 0.09);
+  /* Electric Studio Blue Accents */
+  --brand-blue: #2563eb;
+  --brand-blue-hover: #1d4ed8;
+  --brand-blue-bright: #3b82f6;
+  --brand-blue-soft: #60a5fa;
+  --brand-blue-glow: rgba(59, 130, 246, 0.32);
+  --brand-blue-tint: rgba(37, 99, 235, 0.12);
 
   /* Semantic Foundation Aliases */
   --surface-canvas: var(--paper-canvas);
@@ -34,12 +40,12 @@
   --text-primary: var(--ink-text);
   --text-secondary: var(--ink-text-muted);
   --text-inverse: var(--paper-text);
-  --border-subtle: rgba(20, 21, 18, 0.14);
-  --focus-ring: var(--brand-blue);
+  --border-subtle: rgba(7, 11, 20, 0.12);
+  --focus-ring: var(--brand-blue-bright);
 
-  /* Typography */
-  --font-display: "Lora", Georgia, "Times New Roman", serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Typography — Poppins Primary */
+  --font-display: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
   --text-xs: 0.75rem;      /* 12px */
@@ -51,21 +57,21 @@
   --text-3xl: 2rem;        /* 32px */
   --text-4xl: 2.5rem;      /* 40px */
   --text-5xl: 3.25rem;     /* 52px */
-  --text-6xl: 4.25rem;     /* 68px */
+  --text-6xl: 4.5rem;      /* 72px */
 
   --font-regular: 400;
   --font-medium: 500;
   --font-semibold: 600;
   --font-bold: 700;
-  --font-extrabold: 700;
+  --font-extrabold: 800;
 
-  --leading-tight: 1.06;
-  --leading-snug: 1.22;
+  --leading-tight: 1.04;
+  --leading-snug: 1.2;
   --leading-normal: 1.55;
-  --leading-relaxed: 1.72;
+  --leading-relaxed: 1.7;
 
-  --tracking-tight: -0.035em;
-  --tracking-snug: -0.02em;
+  --tracking-tight: -0.04em;
+  --tracking-snug: -0.025em;
   --tracking-normal: 0;
   --tracking-wide: 0.08em;
   --tracking-wider: 0.16em;
@@ -85,23 +91,23 @@
   --spacing-12: 96px;
 
   /* Layout & Grid */
-  --layout-gutter: clamp(1.25rem, 5.5vw, 5.5rem);
+  --layout-gutter: clamp(1.25rem, 5vw, 5rem);
   --page-padding: var(--layout-gutter);
   --content-wide: 1440px;
-  --max-width: 1360px;
+  --max-width: 1380px;
   --section-padding: clamp(4.5rem, 8.5vw, 8.5rem);
 
   --header-height: 76px;
   --header-height-scrolled: 64px;
 
-  /* Radius — subtle architectural edges */
+  /* Radius */
   --radius-none: 0px;
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 18px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
 
   /* Motion */
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
@@ -125,20 +131,20 @@
   --z-overlay: 1200;
   --z-mobile: 1300;
 
-  /* Active Theme Defaults (Dark Cinema Surface) */
+  /* Active Theme Defaults (Luminous Obsidian Dark) */
   --bg: var(--ink-canvas);
   --bg-elevated: var(--ink-elevated);
   --bg-muted: var(--ink-muted);
   --fg: var(--paper-text);
   --fg-muted: var(--paper-text-muted);
   --fg-subtle: var(--paper-text-subtle);
-  --border: rgba(244, 242, 237, 0.14);
-  --border-strong: rgba(244, 242, 237, 0.28);
+  --border: rgba(255, 255, 255, 0.13);
+  --border-strong: rgba(255, 255, 255, 0.28);
   --accent: var(--brand-blue-soft);
   --accent-solid: var(--brand-blue);
   --accent-hover: var(--brand-blue-hover);
 
-  /* Legacy Compatibility Tokens (remapped to new editorial palette) */
+  /* Compatibility aliases */
   --color-bg: var(--bg);
   --color-bg-secondary: var(--bg-elevated);
   --color-bg-elevated: var(--bg-elevated);
@@ -147,7 +153,7 @@
   --color-text-muted: var(--fg-muted);
   --color-text-subtle: var(--fg-subtle);
   --color-border: var(--border);
-  --color-border-hover: rgba(47, 91, 232, 0.5);
+  --color-border-hover: rgba(96, 165, 250, 0.65);
   --color-primary: var(--brand-blue);
   --color-primary-hover: var(--brand-blue-hover);
   --color-primary-foreground: #ffffff;
@@ -157,18 +163,18 @@
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
 
-  --gradient-primary: var(--brand-blue);
-  --gradient-dark-blue: #111210;
-  --gradient-glow: radial-gradient(circle, rgba(47, 91, 232, 0.16), transparent 65%);
+  --gradient-primary: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  --gradient-dark-blue: radial-gradient(circle at 80% 20%, rgba(37, 99, 235, 0.24), transparent 55%), #04060b;
+  --gradient-glow: radial-gradient(circle, rgba(59, 130, 246, 0.28), transparent 65%);
   --gradient-mesh: none;
 
-  --glass-bg: var(--bg-elevated);
-  --glass-border: var(--border);
-  --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-  --blur-lg: 16px;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.14);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.2);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.28);
+  --glass-bg: rgba(9, 14, 26, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  --blur-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.18);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.48);
 }
 
 /* ==========================================================================
@@ -183,8 +189,8 @@
   --fg: var(--paper-text);
   --fg-muted: var(--paper-text-muted);
   --fg-subtle: var(--paper-text-subtle);
-  --border: rgba(244, 242, 237, 0.14);
-  --border-strong: rgba(244, 242, 237, 0.28);
+  --border: rgba(255, 255, 255, 0.13);
+  --border-strong: rgba(255, 255, 255, 0.28);
   --accent: var(--brand-blue-soft);
   --color-bg: var(--bg);
   --color-bg-secondary: var(--bg-elevated);
@@ -195,9 +201,9 @@
   --color-text-subtle: var(--fg-subtle);
   --color-border: var(--border);
   --color-accent: var(--brand-blue-soft);
-  --glass-bg: var(--bg-elevated);
+  --glass-bg: rgba(9, 14, 26, 0.72);
   --glass-border: var(--border);
-  --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --glass-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
   background: var(--bg);
   color: var(--fg);
 }
@@ -210,8 +216,8 @@
   --fg: var(--ink-text);
   --fg-muted: var(--ink-text-muted);
   --fg-subtle: var(--ink-text-subtle);
-  --border: rgba(20, 21, 18, 0.14);
-  --border-strong: rgba(20, 21, 18, 0.28);
+  --border: rgba(7, 11, 20, 0.12);
+  --border-strong: rgba(7, 11, 20, 0.26);
   --accent: var(--brand-blue);
   --color-bg: var(--bg);
   --color-bg-secondary: var(--bg-muted);
@@ -221,11 +227,11 @@
   --color-text-muted: var(--fg-muted);
   --color-text-subtle: var(--fg-subtle);
   --color-border: var(--border);
-  --color-border-hover: rgba(47, 91, 232, 0.45);
+  --color-border-hover: rgba(37, 99, 235, 0.55);
   --color-accent: var(--brand-blue);
-  --glass-bg: var(--bg-elevated);
+  --glass-bg: rgba(255, 255, 255, 0.85);
   --glass-border: var(--border);
-  --glass-shadow: 0 12px 32px rgba(20, 21, 18, 0.06);
+  --glass-shadow: 0 16px 40px rgba(7, 11, 20, 0.08);
   background: var(--bg);
   color: var(--fg);
 }
@@ -236,7 +242,7 @@
 }
 
 /* ==========================================================================
-   03. RESET & BASE TYPOGRAPHY
+   03. RESET & POPPINS TYPOGRAPHY
    ========================================================================== */
 
 *,
@@ -258,6 +264,7 @@ body {
   color: var(--paper-text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
+  font-weight: 400;
   line-height: var(--leading-normal);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -278,20 +285,21 @@ p {
 h1,
 h2 {
   font-family: var(--font-display);
-  font-weight: 400;
   color: var(--fg);
 }
 
 h1 {
-  font-size: clamp(2.65rem, 6.8vw, 5.75rem);
+  font-size: clamp(2.65rem, 6.4vw, 5.65rem);
+  font-weight: 700;
   line-height: 0.98;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
 }
 
 h2 {
-  font-size: clamp(2.1rem, 4.8vw, 3.75rem);
-  line-height: 1.04;
-  letter-spacing: -0.035em;
+  font-size: clamp(2rem, 4.4vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
 }
 
 h3,
@@ -299,15 +307,14 @@ h4,
 h5,
 h6 {
   font-family: var(--font-sans);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.25;
   color: var(--fg);
 }
 
 h1 em,
 h2 em {
-  font-style: italic;
-  font-weight: 400;
+  font-style: normal;
   color: var(--accent);
 }
 
@@ -349,7 +356,7 @@ a {
 }
 
 /* ==========================================================================
-   04. EDITORIAL PRIMITIVES
+   04. EDITORIAL & CINEMATIC PRIMITIVES
    ========================================================================== */
 
 .eyebrow,
@@ -367,10 +374,11 @@ a {
 .eyebrow::before,
 .vf-kicker__dot {
   content: "";
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--accent);
+  box-shadow: 0 0 12px var(--brand-blue-glow);
   flex-shrink: 0;
 }
 
@@ -388,16 +396,14 @@ a {
   padding-block: var(--section-padding);
 }
 
-/* Editorial Action Links & Buttons */
-
 .vf-link {
   display: inline-flex;
   align-items: center;
   gap: 12px;
   padding-bottom: 7px;
-  border-bottom: 1px solid var(--border-strong);
+  border-bottom: 1.5px solid var(--border-strong);
   color: var(--fg);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -415,16 +421,16 @@ a {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 46px;
+  min-height: 48px;
   padding: 0 24px;
   border-radius: var(--radius-xs);
   border: 1px solid transparent;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   transition: background var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast), transform var(--transition-fast);
+    color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .btn:hover {
@@ -439,15 +445,17 @@ a {
   background: var(--brand-blue);
   border-color: var(--brand-blue);
   color: #ffffff;
+  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.34);
 }
 
 .btn-primary:hover {
   background: var(--brand-blue-hover);
   border-color: var(--brand-blue-hover);
+  box-shadow: 0 14px 36px rgba(37, 99, 235, 0.48);
 }
 
 .btn-secondary {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.04);
   border-color: var(--border-strong);
   color: var(--fg);
 }
@@ -455,12 +463,13 @@ a {
 .btn-secondary:hover {
   border-color: var(--accent);
   color: var(--accent);
+  background: rgba(59, 130, 246, 0.08);
 }
 
 .btn-lg {
-  min-height: 52px;
-  padding: 0 28px;
-  font-size: 14px;
+  min-height: 54px;
+  padding: 0 30px;
+  font-size: 14.5px;
 }
 
 .surface {
@@ -470,8 +479,8 @@ a {
 }
 
 .glass {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
 }
 
 /* ==========================================================================
@@ -479,7 +488,7 @@ a {
    ========================================================================== */
 
 :focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--brand-blue-bright);
   outline-offset: 3px;
 }
 
