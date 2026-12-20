@@ -293,8 +293,6 @@ export default function WorkDetail() {
               {[work.category, work.year].filter(Boolean).join(" · ") || "Selected Film"}
             </span>
           </div>
-      <section className="wd-theater" data-theme="dark">
-        <div className="wd-theater__shell">
           <div className="wd-theater__frame">
             <VideoPlayer work={work} />
           </div>
