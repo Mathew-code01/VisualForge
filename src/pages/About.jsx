@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Seo from "../components/Seo";
+import SmartVideo from "../components/SmartVideo";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { sortProjects } from "../utils/media.js";
@@ -128,8 +129,8 @@ export default function About() {
               : "Explore published work"
           }
         >
-          {film?.thumbnail ? (
-            <img src={film.thumbnail} alt="" loading="lazy" decoding="async" />
+          {film ? (
+            <SmartVideo project={film} className="about-film__video" threshold={0.08} rootMargin="120px" />
           ) : (
             <div
               className={`about-film__empty ${status === "loading" ? "vf-skeleton" : ""}`}
