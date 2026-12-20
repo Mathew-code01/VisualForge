@@ -44,9 +44,6 @@ function ProjectPoster({ project, index }) {
           ) : (
             <div className="home-film__no-poster" aria-hidden="true" />
           )}
-          <span className="home-film__play" aria-hidden="true">
-            <Play size={16} fill="currentColor" />
-          </span>
           <span className="home-film__index mono">
             {String(index + 1).padStart(2, "0")}
           </span>
