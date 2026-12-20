@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Play } from "lucide-react";
+import PageHero from "../components/PageHero";
 import Seo from "../components/Seo";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
-import { heroContainer, heroItem } from "../utils/motion.js";
 import "../styles/pages/editorialPages.css";
 
 export default function Insights() {
@@ -38,31 +38,20 @@ export default function Insights() {
         description="Films and studio notes from Big Day’s editing and post-production practice."
       />
 
-      <header className="editorial-hero editorial-hero--dark" data-theme="dark">
-        <motion.div
-          variants={heroContainer}
-          initial="hidden"
-          animate="show"
-          className="editorial-hero__top"
-        >
-          <motion.p className="editorial-eyebrow" variants={heroItem}>
-            <span aria-hidden="true" /> Notes on the moving image
-          </motion.p>
-          <motion.h1 variants={heroItem}>
-            Ideas take shape
-            <br />
-            in the <em>edit.</em>
-          </motion.h1>
-        </motion.div>
-
-        <div className="editorial-hero__bottom">
-          <p>
-            A curated view of published films selected for Insights, alongside
-            notes on how Big Day approaches post-production.
-          </p>
-          <span className="editorial-index mono">INSIGHTS / FILMS</span>
-        </div>
-      </header>
+      <PageHero
+        theme="dark"
+        kicker="Notes on the moving image"
+        title={
+          <>
+            Ideas take shape in the <em>edit.</em>
+          </>
+        }
+        lead="A curated view of published films selected for Insights, alongside notes on how Big Day approaches post-production."
+        index="INSIGHTS / FILMS"
+        film={films[0] || null}
+        status={status === "loading" ? "loading" : status === "error" ? "error" : "ready"}
+        filmLabel="Featured film"
+      />
 
       <section className="insights-collection" data-theme="light">
         <div className="insights-collection__heading">

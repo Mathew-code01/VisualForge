@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import PageHero from "../components/PageHero";
 import Seo from "../components/Seo";
 import SmartVideo from "../components/SmartVideo";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { sortProjects } from "../utils/media.js";
-import { heroContainer, heroItem } from "../utils/motion.js";
 import useSiteContent from "../hooks/useSiteContent.js";
 import useMediaPlacements, { resolvePlacedVideo } from "../hooks/useMediaPlacements.js";
 import "../styles/pages/editorialPages.css";
@@ -37,6 +37,9 @@ export default function About() {
   }, []);
 
   const film = resolvePlacedVideo(videos, placements, "aboutFeature", "about");
+  // The hero shows a different published film from the feature section below,
+  // so one page never shows the same film twice (unless it is the only one).
+  const heroFilm = videos.find((item) => item.id !== film?.id) || film;
 
   return (
     <div className="editorial-page about-page">
@@ -45,34 +48,20 @@ export default function About() {
         description="A design-led approach to video editing, visual storytelling, and post-production."
       />
 
-      <header
-        className="editorial-hero editorial-hero--light"
-        data-theme="light"
-      >
-        <motion.div
-          variants={heroContainer}
-          initial="hidden"
-          animate="show"
-          className="editorial-hero__top"
-        >
-          <motion.p
-            className="editorial-eyebrow editorial-eyebrow--light"
-            variants={heroItem}
-          >
-            <span aria-hidden="true" /> {content.about.kicker}
-          </motion.p>
-          <motion.h1 variants={heroItem}>
-            {content.about.headlineLine1}
-            <br />
-            <em>{content.about.headlineEmphasis}</em>
-          </motion.h1>
-        </motion.div>
-
-        <div className="editorial-hero__bottom">
-          <p>{content.about.lead}</p>
-          <span className="editorial-index mono">ABOUT / BIG DAY</span>
-        </div>
-      </header>
+      <PageHero
+        theme="light"
+        kicker={content.about.kicker}
+        title={
+          <>
+            {content.about.headlineLine1} <em>{content.about.headlineEmphasis}</em>
+          </>
+        }
+        lead={content.about.lead}
+        index="ABOUT / BIG DAY"
+        film={heroFilm}
+        status={status}
+        filmLabel="From the studio"
+      />
 
       <section className="about-evolution" data-theme="dark">
         <div className="about-evolution__intro">

@@ -1,0 +1,61 @@
+/* page-hero.css — compact inner-page hero with the page's film in view. */
+.ph {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: calc(var(--header-height) + clamp(24px, 4vw, 48px)) 0 clamp(40px, 6vw, 80px);
+}
+.ph--dark {
+  background:
+    radial-gradient(ellipse 55% 60% at 80% 40%, rgba(37, 99, 235, 0.18), transparent 70%),
+    var(--ink-canvas);
+  color: var(--paper-text);
+}
+.ph--light {
+  background:
+    radial-gradient(ellipse 50% 60% at 85% 30%, rgba(37, 99, 235, 0.1), transparent 70%),
+    var(--paper-canvas);
+  color: var(--ink-text);
+}
+.ph__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+  max-width: var(--content-wide);
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+.ph__copy { display: flex; flex-direction: column; align-items: flex-start; }
+.ph h1 {
+  margin: 18px 0 20px;
+  font-size: clamp(2.2rem, 4vw, 3.6rem);
+  font-weight: var(--font-medium);
+  line-height: 1.05;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+.ph h1 em { font-style: italic; color: var(--brand-blue-soft); }
+.ph--light h1 em { color: var(--brand-blue); }
+.ph__lead {
+  margin: 0;
+  max-width: 46ch;
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  line-height: 1.7;
+  color: var(--paper-text-muted);
+}
+.ph--light .ph__lead { color: var(--ink-text-muted); }
+.ph__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.ph__index {
+  margin-top: 28px;
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--paper-text-subtle);
+}
+.ph--light .ph__index { color: var(--ink-text-muted); }
+/* On light pages the poster glow would look muddy; the frame's own shadow is enough. */
+.ph--light .hs__ambient { opacity: 0.22; }
+@media (max-width: 960px) {
+  .ph__grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}

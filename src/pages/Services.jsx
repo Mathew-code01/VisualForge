@@ -2,27 +2,35 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import PageHero from "../components/PageHero";
 import Seo from "../components/Seo";
 import SmartVideo from "../components/SmartVideo";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import useMediaPlacements, { resolvePlacedVideo } from "../hooks/useMediaPlacements.js";
 import useSiteContent from "../hooks/useSiteContent.js";
-import { VIEWPORT_ONCE, heroContainer, heroItem, staggerContainer, staggerItem } from "../utils/motion";
+import { VIEWPORT_ONCE, staggerContainer, staggerItem } from "../utils/motion";
 import "../styles/pages/editorialPages.css";
 
 export default function Services() {
   const content = useSiteContent();
   const placements = useMediaPlacements();
   const [videos, setVideos] = useState([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
     getVideos()
       .then((items) => {
-        if (active) setVideos(selectPublicVideos(items, "work"));
+        if (active) {
+          setVideos(selectPublicVideos(items, "work"));
+          setLoaded(true);
+        }
       })
-      .catch((error) => console.error("Services media load failed:", error));
+      .catch((error) => {
+        console.error("Services media load failed:", error);
+        if (active) setLoaded(true);
+      });
     return () => { active = false; };
   }, []);
 
@@ -35,41 +43,20 @@ export default function Services() {
         description="Commercial editing, short-form content, motion titles, and finishing shaped around the brief."
       />
 
-      <header className="editorial-hero editorial-hero--dark" data-theme="dark">
-        <div className="editorial-hero__media" aria-hidden="true">
-          {serviceFilm ? (
-            <SmartVideo project={serviceFilm} className="editorial-hero__video" threshold={0.08} rootMargin="120px" />
-          ) : (
-            <div className="editorial-hero__media-fallback" />
-          )}
-          <div className="editorial-hero__scrim" />
-        </div>
-        <motion.div
-          variants={heroContainer}
-          initial="hidden"
-          animate="show"
-          className="editorial-hero__top"
-        >
-          <motion.p className="editorial-eyebrow" variants={heroItem}>
-            <span aria-hidden="true" /> How the work gets made
-          </motion.p>
-          <motion.h1 variants={heroItem}>
-            From footage
-            <br />
-            to <em>feeling.</em>
-          </motion.h1>
-        </motion.div>
-
-        <div className="editorial-hero__bottom">
-          <p>
-            Editing and post-production for films that need a clear idea, a
-            considered pace, and a confident finish.
-          </p>
-          <span className="editorial-index mono">
-            SERVICES / 01—{String(content.services.length).padStart(2, "0")}
-          </span>
-        </div>
-      </header>
+      <PageHero
+        theme="dark"
+        kicker="How the work gets made"
+        title={
+          <>
+            From footage to <em>feeling.</em>
+          </>
+        }
+        lead="Editing and post-production for films that need a clear idea, a considered pace, and a confident finish."
+        index={`SERVICES / 01—${String(content.services.length).padStart(2, "0")}`}
+        film={serviceFilm}
+        status={loaded ? "ready" : "loading"}
+        filmLabel="Featured film"
+      />
 
       <section
         className="editorial-offers"
