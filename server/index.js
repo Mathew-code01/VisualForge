@@ -16,6 +16,7 @@ import deleteVimeo from "./functions/deleteVimeo.js";
 import contactHandler from "./functions/contact.js";
 import { createEnquiriesHandlers } from "./functions/enquiries.js";
 import { createContentHandlers } from "./functions/content.js";
+import { createMediaPlacementsHandlers } from "./functions/mediaPlacements.js";
 import { checkAdmin } from "./middleware/auth.js";
 
 dotenv.config();
@@ -37,6 +38,7 @@ export function createApp({
   vimeoDelete = deleteVimeo,
   enquiriesHandlers = createEnquiriesHandlers(),
   contentHandlers = createContentHandlers(),
+  mediaPlacementsHandlers = createMediaPlacementsHandlers(),
 } = {}) {
   const app = express();
 
@@ -81,12 +83,14 @@ export function createApp({
     });
   });
 
-  // Public CMS content & contact enquiry routes
+  // Public CMS content, media placements & contact enquiry routes
   app.get("/api/content", contentHandlers.getContent);
+  app.get("/api/media-placements", mediaPlacementsHandlers.getPlacements);
   app.post("/api/contact", contact);
 
-  // Admin CMS & enquiry management
+  // Admin CMS, media placements & enquiry management
   app.put("/api/admin/content", authMiddleware, contentHandlers.updateContent);
+  app.put("/api/admin/media-placements", authMiddleware, mediaPlacementsHandlers.updatePlacements);
   app.get("/api/admin/enquiries", authMiddleware, enquiriesHandlers.listEnquiries);
   app.patch("/api/admin/enquiries/:id", authMiddleware, enquiriesHandlers.updateEnquiry);
   app.delete("/api/admin/enquiries/:id", authMiddleware, enquiriesHandlers.deleteEnquiry);

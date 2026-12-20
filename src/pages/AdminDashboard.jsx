@@ -128,10 +128,19 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="cms-quick-actions">
+                    <Link to="/admin-media" className="cms-action-card">
+                      <Film size={18} aria-hidden="true" />
+                      <div>
+                        <strong>Choose Website Videos</strong>
+                        <span>Assign videos to the homepage hero and each page</span>
+                      </div>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </Link>
+
                     <Link to="/admin-upload" className="cms-action-card">
                       <UploadCloud size={18} aria-hidden="true" />
                       <div>
-                        <strong>Upload Media</strong>
+                        <strong>Upload Videos</strong>
                         <span>Add MP4/WebM/MOV assets to Publitio or Vimeo</span>
                       </div>
                       <ArrowUpRight size={16} aria-hidden="true" />
@@ -140,8 +149,8 @@ export default function AdminDashboard() {
                     <Link to="/admin-videos" className="cms-action-card">
                       <Film size={18} aria-hidden="true" />
                       <div>
-                        <strong>Video Library</strong>
-                        <span>Manage visibility, featured order, and metadata</span>
+                        <strong>Manage Videos</strong>
+                        <span>Edit titles, visibility, featured order, and status</span>
                       </div>
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </Link>
@@ -149,8 +158,8 @@ export default function AdminDashboard() {
                     <Link to="/admin-content" className="cms-action-card">
                       <FileText size={18} aria-hidden="true" />
                       <div>
-                        <strong>Site Content</strong>
-                        <span>Edit hero copy, services, about, and SEO text</span>
+                        <strong>Edit Website Copy</strong>
+                        <span>Update hero text, services, about, and SEO details</span>
                       </div>
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </Link>
@@ -158,7 +167,7 @@ export default function AdminDashboard() {
                     <Link to="/admin-enquiries" className="cms-action-card">
                       <Inbox size={18} aria-hidden="true" />
                       <div>
-                        <strong>Enquiries</strong>
+                        <strong>View Enquiries</strong>
                         <span>Review project briefs and update status</span>
                       </div>
                       <ArrowUpRight size={16} aria-hidden="true" />

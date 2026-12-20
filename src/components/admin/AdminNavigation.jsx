@@ -1,5 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
 import {
+  Clapperboard,
   ExternalLink,
   FileText,
   Inbox,
@@ -19,7 +20,7 @@ export default function AdminNavigation() {
       <div className="admin-nav__inner">
         <div className="admin-nav__brand">
           <img src={logoWhite} alt="Big Day" className="admin-nav__logo" />
-          <span className="admin-nav__brand-label mono">Admin Workspace</span>
+          <span className="admin-nav__brand-label mono">Studio Admin</span>
         </div>
 
         <nav className="admin-nav__links">
@@ -35,6 +36,16 @@ export default function AdminNavigation() {
           </NavLink>
 
           <NavLink
+            to="/admin-media"
+            className={({ isActive }) =>
+              `admin-nav__link ${isActive ? "is-active" : ""}`
+            }
+          >
+            <Clapperboard size={17} aria-hidden="true" />
+            <span>Website Videos</span>
+          </NavLink>
+
+          <NavLink
             to="/admin-upload"
             end
             className={({ isActive }) =>
@@ -42,7 +53,7 @@ export default function AdminNavigation() {
             }
           >
             <UploadCloud size={17} aria-hidden="true" />
-            <span>Upload Media</span>
+            <span>Upload Videos</span>
           </NavLink>
 
           <NavLink
@@ -52,7 +63,7 @@ export default function AdminNavigation() {
             }
           >
             <Video size={17} aria-hidden="true" />
-            <span>Video Library</span>
+            <span>Manage Videos</span>
           </NavLink>
 
           <NavLink
@@ -62,7 +73,7 @@ export default function AdminNavigation() {
             }
           >
             <FileText size={17} aria-hidden="true" />
-            <span>Site Content</span>
+            <span>Edit Website Copy</span>
           </NavLink>
 
           <NavLink
@@ -72,19 +83,19 @@ export default function AdminNavigation() {
             }
           >
             <Inbox size={17} aria-hidden="true" />
-            <span>Enquiries</span>
+            <span>View Enquiries</span>
           </NavLink>
 
           <Link to="/work" className="admin-nav__link">
             <ExternalLink size={17} aria-hidden="true" />
-            <span>Public Archive</span>
+            <span>View Live Site</span>
           </Link>
         </nav>
 
         <div className="admin-nav__footer">
           <span className="admin-nav__status mono">
             <span className="admin-nav__status-dot" aria-hidden="true" />
-            Authenticated session
+            Signed in as Admin
           </span>
           <button
             type="button"

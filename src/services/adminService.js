@@ -56,3 +56,16 @@ export async function saveAdminContent(content) {
   }
   return data;
 }
+
+export async function saveAdminMediaPlacements(placements) {
+  const response = await fetch(apiUrl("/api/admin/media-placements"), {
+    method: "PUT",
+    headers: await adminHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(placements),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "Could not save website media placements.");
+  }
+  return data;
+}

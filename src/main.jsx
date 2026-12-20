@@ -21,6 +21,7 @@ const Contact = lazy(() => import("./pages/Contact"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminMedia = lazy(() => import("./pages/AdminMedia"));
 const AdminUpload = lazy(() => import("./pages/AdminUpload"));
 const AdminVideos = lazy(() => import("./pages/AdminVideos"));
 const AdminContent = lazy(() => import("./pages/AdminContent"));
@@ -47,6 +48,14 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRouteWrapper>
         <AdminDashboard />
+      </ProtectedRouteWrapper>
+    ),
+  },
+  {
+    path: "/admin-media",
+    element: (
+      <ProtectedRouteWrapper>
+        <AdminMedia />
       </ProtectedRouteWrapper>
     ),
   },
