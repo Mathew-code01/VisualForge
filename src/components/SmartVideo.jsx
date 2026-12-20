@@ -1,136 +1,175 @@
-// src/components/SmartVideo.jsx
-// src/components/SmartVideo.jsx
-
-
-
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-
+import { buildVimeoEmbedUrl, getMediaPlatform, resolveVimeoId } from "../utils/media";
 import "../styles/components/smart-video.css";
 
 export default function SmartVideo({
   project,
   className = "",
-  threshold = 0.45,
-  rootMargin = "200px",
+  threshold = 0.35,
+  rootMargin = "160px",
+  posterOnly = false,
 }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
 
   const [isVisible, setIsVisible] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const [canRender, setCanRender] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
-  // Lazy render before entering viewport
+  const platform = getMediaPlatform(project);
+  const vimeoId = resolveVimeoId(project);
+  const displaySettings = project?.displaySettings || {};
+  const allowAutoplay = displaySettings.autoplay !== false && !prefersReducedMotion;
+  const isMuted = displaySettings.muted !== false;
+  const isLoop = displaySettings.loop !== false;
+
   useEffect(() => {
-    if (!containerRef.current) return;
+    setLoaded(false);
+    setHasError(false);
+  }, [project?.id, project?.url, project?.resourceId]);
+
+  useEffect(() => {
+    if (posterOnly || !containerRef.current) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setCanRender(true);
-          setIsVisible(!prefersReducedMotion);
+          setIsVisible(allowAutoplay);
         } else {
           setIsVisible(false);
         }
       },
-      {
-        threshold,
-        rootMargin,
-      }
+      { threshold, rootMargin }
     );
 
     observer.observe(containerRef.current);
-
     return () => observer.disconnect();
-  }, [threshold, rootMargin, prefersReducedMotion]);
+  }, [threshold, rootMargin, allowAutoplay, posterOnly]);
 
-  // Play / Pause
   useEffect(() => {
     const video = videoRef.current;
+    if (!video || posterOnly) return;
 
-    if (!video) return;
-
-    if (isVisible) {
+    if (isVisible && allowAutoplay) {
       const promise = video.play();
-
-      if (promise !== undefined) {
+      if (promise && typeof promise.catch === "function") {
         promise.catch(() => {});
       }
     } else {
       video.pause();
     }
-  }, [isVisible]);
+  }, [isVisible, allowAutoplay, posterOnly]);
 
   if (!project) {
-    return (
-      <div
-        ref={containerRef}
-        className={`${className} home-media--empty`}
-      />
-    );
+    return <div ref={containerRef} className={`smart-video smart-video--empty ${className}`} aria-hidden="true" />;
   }
 
-  // ==========================
-  // Vimeo
-  // ==========================
-
-  if (project.platform === "vimeo" && project.resourceId) {
+  if (posterOnly || hasError) {
     return (
-      <div
-        ref={containerRef}
-        className="smart-video"
-      >
-        {canRender && (
-          <iframe
-            className={`${className} smart-video__media`}
-            src={`https://player.vimeo.com/video/${project.resourceId}?background=1&autoplay=${
-              isVisible ? 1 : 0
-            }&muted=1&loop=1&title=0&byline=0&portrait=0`}
-            title={project.title || "Video"}
-            allow="autoplay; fullscreen"
+      <div ref={containerRef} className={`smart-video smart-video--poster ${className}`}>
+        {project.thumbnail ? (
+          <img
+            src={project.thumbnail}
+            alt={project.title || ""}
+            className="smart-video__media"
             loading="lazy"
-            frameBorder="0"
+            decoding="async"
           />
+        ) : (
+          <div className="smart-video__fallback" aria-hidden="true" />
         )}
-
-        <div
-          className={`smart-video__loader ${
-            canRender ? "smart-video__loader--hide" : ""
-          }`}
-        />
       </div>
     );
   }
 
-  // ==========================
-  // MP4
-  // ==========================
+  if (platform === "vimeo" && vimeoId) {
+    const embedSrc = buildVimeoEmbedUrl(vimeoId, {
+      ambient: true,
+      autoplay: isVisible && allowAutoplay,
+    });
+
+    return (
+      <div ref={containerRef} className={`smart-video ${className}`}>
+        {project.thumbnail && !loaded && (
+          <img
+            src={project.thumbnail}
+            alt=""
+            className="smart-video__poster"
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+        {canRender && (
+          <iframe
+            className="smart-video__media"
+            src={embedSrc}
+            title={project.title || "Project video preview"}
+            allow="autoplay; fullscreen; picture-in-picture"
+            loading="lazy"
+            onLoad={() => setLoaded(true)}
+            frameBorder="0"
+          />
+        )}
+        {!loaded && !project.thumbnail && (
+          <div className="smart-video__loader" aria-hidden="true">
+            <div className="smart-video__shimmer" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (!project.url) {
+    return (
+      <div ref={containerRef} className={`smart-video smart-video--poster ${className}`}>
+        {project.thumbnail ? (
+          <img
+            src={project.thumbnail}
+            alt={project.title || ""}
+            className="smart-video__media"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="smart-video__fallback" aria-hidden="true" />
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div
-      ref={containerRef}
-      className="smart-video"
-    >
+    <div ref={containerRef} className={`smart-video ${className}`}>
       {canRender && (
         <video
           ref={videoRef}
-          className={`${className} smart-video__media ${
-            loaded ? "is-loaded" : ""
-          } ${isVisible ? "is-playing" : ""}`}
+          className={`smart-video__media ${loaded ? "is-loaded" : ""}`}
           src={project.url}
           poster={project.thumbnail || undefined}
-          muted
-          loop
+          muted={isMuted}
+          loop={isLoop}
           playsInline
           preload="metadata"
           onLoadedData={() => setLoaded(true)}
+          onError={() => setHasError(true)}
         />
       )}
 
-      {!loaded && (
-        <div className="smart-video__loader">
+      {!loaded && project.thumbnail && (
+        <img
+          src={project.thumbnail}
+          alt=""
+          className="smart-video__poster"
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+
+      {!loaded && !project.thumbnail && (
+        <div className="smart-video__loader" aria-hidden="true">
           <div className="smart-video__shimmer" />
         </div>
       )}

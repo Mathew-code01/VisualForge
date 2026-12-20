@@ -1,0 +1,151 @@
+/* ==========================================================================
+   motion.css — Cinematic Motion Primitives
+   ========================================================================== */
+
+.vf-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: calc(var(--z-header) + 20);
+  background: var(--brand-blue);
+  transform-origin: 0% 50%;
+  pointer-events: none;
+}
+
+.vf-perspective {
+  perspective: 1200px;
+}
+
+.vf-perspective__plane {
+  will-change: transform;
+  height: 100%;
+}
+
+.vf-cinematic-frame {
+  overflow: hidden;
+}
+
+.vf-cinematic-frame__inner {
+  will-change: transform;
+}
+
+.vf-filmstrip {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  padding-bottom: 12px;
+}
+
+.vf-filmstrip__track {
+  display: flex;
+  gap: 18px;
+  width: max-content;
+  min-width: 100%;
+  will-change: transform;
+}
+
+.vf-filmstrip__cell {
+  flex: 0 0 clamp(240px, 26vw, 360px);
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.vf-filmstrip__frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--ink-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.vf-filmstrip__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.55s var(--ease-editorial);
+}
+
+.vf-filmstrip__cell:hover .vf-filmstrip__frame img {
+  transform: scale(1.045);
+}
+
+.vf-filmstrip__fallback {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #1b1c18 0%, #2a2c25 100%);
+}
+
+.vf-filmstrip__index,
+.vf-filmstrip__dur {
+  position: absolute;
+  top: 10px;
+  padding: 3px 7px;
+  background: rgba(17, 18, 16, 0.72);
+  color: #ffffff;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.vf-filmstrip__index {
+  left: 10px;
+}
+
+.vf-filmstrip__dur {
+  right: 10px;
+}
+
+.vf-filmstrip__play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(17, 18, 16, 0.45);
+  color: #ffffff;
+  transform: translate(-50%, -50%);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.vf-filmstrip__cell:hover .vf-filmstrip__play {
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+}
+
+.vf-filmstrip__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--paper-text-muted);
+  transition: color var(--transition-fast);
+}
+
+.vf-filmstrip__cell:hover .vf-filmstrip__meta {
+  color: var(--paper-text);
+}
+
+@media (max-width: 900px) {
+  .vf-filmstrip__track {
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vf-filmstrip__track,
+  .vf-perspective__plane,
+  .vf-cinematic-frame__inner {
+    transform: none !important;
+  }
+}
