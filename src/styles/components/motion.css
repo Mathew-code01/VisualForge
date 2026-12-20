@@ -409,3 +409,24 @@
     transform: none !important;
   }
 }
+
+
+/* Keep the editorial reel immersive: hide native horizontal scrub rails. */
+.vf-filmstrip {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 2px;
+}
+.vf-filmstrip::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.vf-filmstrip__frame { overflow: hidden; }
+.vf-filmstrip__video,
+.vf-filmstrip__video .smart-video__media,
+.vf-filmstrip__video .smart-video__poster {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  filter: none !important;
+  opacity: 1;
+}
+.vf-filmstrip__video .smart-video__poster { transition: opacity .35s ease; }
