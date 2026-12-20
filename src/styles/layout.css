@@ -1,64 +1,76 @@
-/* src/styles/layout.css */
+/* ==========================================================================
+   layout.css — Application Shell, Skip Link, and Route Loading
+   ========================================================================== */
 
-/* src/styles/layout.css */
+.page-wrapper {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ink-canvas);
+}
 
-/* Flex utilities */
+#main-content {
+  flex: 1 0 auto;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 10000;
+  top: 10px;
+  left: 10px;
+  padding: 12px 18px;
+  transform: translateY(-160%);
+  background: #ffffff;
+  color: #111210;
+  border: 1px solid #111210;
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform var(--motion-fast) var(--ease-editorial);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.route-loading {
+  min-height: 55vh;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: var(--ink-canvas);
+  color: var(--paper-text-muted);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .flex {
   display: flex;
 }
+
 .flex-center {
   display: flex;
   align-items: center;
   justify-content: center;
 }
+
 .flex-between {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
+
 .flex-col {
   display: flex;
   flex-direction: column;
 }
 
-/* Grid utilities */
-.grid {
-  display: grid;
-  gap: var(--spacing-md);
-}
-.grid-2 {
-  grid-template-columns: repeat(2, 1fr);
-}
-.grid-3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-.grid-4 {
-  grid-template-columns: repeat(4, 1fr);
-}
-
-/* Make grid responsive */
-@media (max-width: 1024px) {
-  .grid-4 {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-@media (max-width: 768px) {
-  .grid-4, .grid-3 {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-@media (max-width: 480px) {
-  .grid-4, .grid-3, .grid-2 {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Responsive helpers */
 .hidden {
   display: none !important;
 }
-@media (min-width: 768px) {
-  .hidden-md {
-    display: none !important;
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link {
+    transition: none !important;
   }
 }

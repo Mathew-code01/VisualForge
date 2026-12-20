@@ -13,16 +13,16 @@
          PRIMARY SEO
     ========================================================== -->
 
-    <title>Big Day | Strategy, Design & Visual Storytelling</title>
+    <title>Big Day — Video editing &amp; post-production</title>
 
     <meta
       name="title"
-      content="Big Day | Strategy, Design & Visual Storytelling"
+      content="Big Day — Video editing &amp; post-production"
     />
 
     <meta
       name="description"
-      content="Big Day helps ambitious companies communicate complex ideas through strategy, design, communication and visual storytelling."
+      content="Explore video projects, campaign edits and short-form work shaped by Big Day."
     />
 
     <meta
@@ -88,7 +88,7 @@
     <!-- PWA / Web App Manifest -->
     <link
       rel="manifest"
-      href="/site.webmanifest"
+      href="/manifest.json"
     />
 
     <!-- =========================================================
@@ -107,12 +107,12 @@
 
     <meta
       property="og:title"
-      content="Big Day | Strategy, Design & Visual Storytelling"
+      content="Big Day — Video Editing & Post-Production"
     />
 
     <meta
       property="og:description"
-      content="We help ambitious companies communicate ideas people understand through strategy, design, communication and visual storytelling."
+      content="Video work and post-production by Big Day."
     />
 
     <meta
@@ -156,12 +156,12 @@
 
     <meta
       name="twitter:title"
-      content="Big Day | Strategy, Design & Visual Storytelling"
+      content="Big Day — Video editing &amp; post-production"
     />
 
     <meta
       name="twitter:description"
-      content="We help ambitious companies communicate ideas people understand through strategy, design, communication and visual storytelling."
+      content="Video work and post-production by Big Day."
     />
 
     <meta
@@ -208,55 +208,5 @@
       src="/src/main.jsx"
     ></script>
 
-    <!-- =========================================================
-         FIREBASE
-    ========================================================== -->
-
-    <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-
-      import {
-        getAuth,
-        onAuthStateChanged,
-        signInWithEmailAndPassword
-      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-
-      import {
-        getFirestore
-      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-      import {
-        getStorage
-      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
-
-
-      const firebaseConfig = {
-        apiKey: "AIzaSyC0-F702qG8oz_igUMBNT7ZlKU99bzAmbw",
-        authDomain: "BigDay-Media-metadata.firebaseapp.com",
-        projectId: "visualforge-metadata",
-        storageBucket: "visualforge-metadata.appspot.com",
-        messagingSenderId: "564296353308",
-        appId: "1:564296353308:web:3672ffd9c8f015d3a541d9"
-      };
-
-
-      const app = initializeApp(firebaseConfig);
-
-
-      // Expose Firebase services globally
-      // for the Admin Dashboard and application logic.
-
-      window.db = getFirestore(app);
-
-      window.storage = getStorage(app);
-
-      window.firebaseAuth = getAuth(app);
-
-      window.firebaseOnAuthStateChanged =
-        onAuthStateChanged;
-
-      window.firebaseSignIn =
-        signInWithEmailAndPassword;
-    </script>
   </body>
 </html>

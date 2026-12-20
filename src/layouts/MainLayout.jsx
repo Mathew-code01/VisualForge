@@ -1,53 +1,84 @@
-// src/layouts/MainLayout.jsx
-// src/layouts/MainLayout.jsx
-// src/layouts/MainLayout.jsx
-// src/layouts/MainLayout.jsx
-// src/layouts/MainLayout.jsx
+import { Suspense } from "react";
+import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { Outlet, useLocation } from "react-router-dom";
 import SiteHeader from "../components/layout/SiteHeader";
 import SiteFooter from "../components/layout/SiteFooter";
-import Loader from "../components/Loader";
 import ScrollToTop from "../components/ScrollToTop";
-import { useEffect, useState } from "react";
+import ScrollProgress from "../components/motion/ScrollProgress";
+import Seo from "../components/Seo";
+import { EDITORIAL_EASE } from "../utils/motion";
 
-const MainLayout = () => {
-  const [loading, setLoading] = useState(true);
-  const location = useLocation();
+const ROUTE_META = {
+  "/": {
+    title: "Big Day — Video Editing & Post-Production",
+    description:
+      "Explore published films, campaign edits, and short-form work shaped by Big Day.",
+  },
+  "/work": {
+    title: "Work — Big Day",
+    description:
+      "Browse published video projects, campaign films, and editorial post-production by Big Day.",
+  },
+  "/services": {
+    title: "Services — Big Day",
+    description:
+      "Commercial editing, short-form content, motion titles, and colour finishing shaped around the brief.",
+  },
+  "/about": {
+    title: "About — Big Day",
+    description:
+      "A design-led approach to video editing, visual storytelling, and post-production.",
+  },
+  "/contact": {
+    title: "Contact — Big Day",
+    description: "Share a video project brief or editing enquiry with Big Day.",
+  },
+  "/insights": {
+    title: "Insights — Big Day",
+    description:
+      "Explore published films and studio notes on the moving image from Big Day.",
+  },
+};
 
-  // Trigger loader on EVERY route change
-  useEffect(() => {
-  document.body.style.overflow = "hidden";
+function RouteFallback() {
+  return (
+    <div className="route-loading" role="status" aria-live="polite">
+      Loading page…
+    </div>
+  );
+}
 
-  return () => {
-    document.body.style.overflow = "";
-    document.documentElement.style.overflow = "";
-  };
-}, []);
-
-  const handleLoadingFinished = () => {
-    setLoading(false);
+export default function MainLayout() {
+  const { pathname } = useLocation();
+  const reduceMotion = useReducedMotion();
+  const metadata = ROUTE_META[pathname] || {
+    title: "Big Day — Video Editing & Post-Production",
+    description: "Video work and post-production by Big Day.",
   };
 
   return (
-    <div className="page-wrapper">
-      {/* Key is essential here: it forces React to re-mount the loader 
-         component on every path change, triggering the animation.
-      */}
-      {loading && (
-        <Loader
-  key={location.pathname}
-  onFinish={handleLoadingFinished}
-/>
-      )}
-
-      <ScrollToTop />
-      <SiteHeader />
-      <main className={loading ? "content-hidden" : "content-fade-in"}>
-        <Outlet />
-      </main>
-      <SiteFooter />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="page-wrapper">
+        <Seo {...metadata} />
+        <ScrollToTop />
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        <ScrollProgress />
+        <SiteHeader />
+        <motion.main
+          id="main-content"
+          key={pathname}
+          initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.24, ease: EDITORIAL_EASE }}
+        >
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
+        </motion.main>
+        <SiteFooter />
+      </div>
+    </MotionConfig>
   );
-};
-
-export default MainLayout;
+}
