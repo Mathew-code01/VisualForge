@@ -20,7 +20,7 @@ export default function Services() {
     let active = true;
     getVideos()
       .then((items) => {
-        if (active) setVideos(selectPublicVideos(items, "services"));
+        if (active) setVideos(selectPublicVideos(items, "work"));
       })
       .catch((error) => console.error("Services media load failed:", error));
     return () => { active = false; };
