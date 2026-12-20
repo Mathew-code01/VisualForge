@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
-import { ArrowUpRight, Play } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import SmartVideo from "../SmartVideo";
 import { formatDuration } from "../../utils/media.js";
 import "../../styles/components/motion.css";
 
@@ -38,25 +39,13 @@ export default function FilmStrip({ projects = [], label = "Archive reel" }) {
               aria-label={`Watch ${project.title || "film"}`}
             >
               <div className="vf-filmstrip__frame">
-                {project.thumbnail ? (
-                  <img
-                    src={project.thumbnail}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <div className="vf-filmstrip__fallback" aria-hidden="true" />
-                )}
+                <SmartVideo project={project} className="vf-filmstrip__video" threshold={0.12} rootMargin="120px" />
                 <span className="vf-filmstrip__index mono">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 {duration && (
                   <span className="vf-filmstrip__dur mono">{duration}</span>
                 )}
-                <span className="vf-filmstrip__play" aria-hidden="true">
-                  <Play size={14} fill="currentColor" />
-                </span>
               </div>
               <div className="vf-filmstrip__meta">
                 <span>{project.title || "Untitled film"}</span>
