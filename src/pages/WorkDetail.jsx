@@ -5,85 +5,42 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Calendar,
-  Clock,
   Film,
   Mail,
   Share2,
 } from "lucide-react";
 
 import Seo from "../components/Seo";
+import FilmPlayer from "../components/work/FilmPlayer";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { db } from "../firebase/config.js";
+import useSiteContent from "../hooks/useSiteContent.js";
+import { formatDuration, sortProjects } from "../utils/media.js";
 import {
-  buildVimeoEmbedUrl,
-  formatDuration,
-  getMediaPlatform,
-  resolveVimeoId,
-  sortProjects,
-} from "../utils/media.js";
+  getArchivePosition,
+  getRelatedProjects,
+} from "../utils/projectNavigation.js";
 import "../styles/pages/workdetail.css";
 
-function VideoPlayer({ work }) {
-  const [isReady, setIsReady] = useState(false);
-  const [hasError, setHasError] = useState(false);
+const pad = (value) => String(value).padStart(2, "0");
 
-  const platform = getMediaPlatform(work);
-  const vimeoId = resolveVimeoId(work);
-
-  useEffect(() => {
-    setIsReady(false);
-    setHasError(false);
-  }, [work?.id, work?.url, work?.resourceId]);
-
-  if ((platform !== "vimeo" && !work?.url) || (platform === "vimeo" && !vimeoId)) {
+/** Real poster when one exists, otherwise a deliberate fallback (never a blank box). */
+function Poster({ project, className = "" }) {
+  if (project?.thumbnail) {
     return (
-      <div className="wd-player__error" role="status">
-        Video source unavailable for this project.
-      </div>
+      <img
+        className={className}
+        src={project.thumbnail}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
     );
   }
-
-  if (hasError) {
-    return (
-      <div className="wd-player__error" role="alert">
-        This video could not be loaded. Please try again later.
-      </div>
-    );
-  }
-
   return (
-    <div className={`wd-player ${isReady ? "is-ready" : "is-loading"}`}>
-      {!isReady && (
-        <div className="wd-player__preloader" role="status">
-          <span className="wd-player__preloader-ring" aria-hidden="true" />
-          <span className="mono">Loading film…</span>
-        </div>
-      )}
-
-      {platform === "vimeo" ? (
-        <iframe
-          src={buildVimeoEmbedUrl(vimeoId, { ambient: false })}
-          onLoad={() => setIsReady(true)}
-          title={work.title || "Project video"}
-          frameBorder="0"
-          allow="autoplay; fullscreen; picture-in-picture"
-          allowFullScreen
-          className="wd-player__media"
-        />
-      ) : (
-        <video
-          src={work.url}
-          poster={work.thumbnail || undefined}
-          onLoadedData={() => setIsReady(true)}
-          onError={() => setHasError(true)}
-          className="wd-player__media"
-          controls
-          playsInline
-          preload="metadata"
-        />
-      )}
+    <div className={`wd-poster-fallback ${className}`} aria-hidden="true">
+      <Film size={28} />
     </div>
   );
 }
@@ -91,8 +48,10 @@ function VideoPlayer({ work }) {
 export default function WorkDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const content = useSiteContent();
 
-  const [allWorks, setAllWorks] = useState([]);
+  const [archive, setArchive] = useState([]);
+  const [target, setTarget] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
@@ -103,46 +62,48 @@ export default function WorkDetail() {
   }, [id]);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
     setLoadError(false);
-    setAllWorks([]);
+    setTarget(null);
+    setArchive([]);
     setShareStatus("");
     setShareFallbackUrl("");
-    let active = true;
 
     async function load() {
       try {
         const snapshot = await getDoc(doc(db, "videos", id));
-        if (!snapshot.exists()) {
-          if (active) setAllWorks([]);
-          return;
-        }
+        if (!snapshot.exists()) return;
 
-        const target = selectPublicVideos(
+        // Same visibility policy as the archive: a film that is not public
+        // must not be reachable by guessing its URL.
+        const current = selectPublicVideos(
           [{ id: snapshot.id, ...snapshot.data() }],
           "work"
         )[0];
-
-        if (!target) {
-          if (active) setAllWorks([]);
-          return;
+        if (!current) return;
+        if (active) {
+          setTarget(current);
+          setArchive([current]);
         }
-        if (active) setAllWorks([target]);
 
         try {
-          const videos = await getVideos();
-          if (active) {
-            const visible = sortProjects(selectPublicVideos(videos, "work"), "newest");
-            const withoutTarget = visible.filter((item) => item.id !== id);
-            setAllWorks([target, ...withoutTarget]);
-          }
+          const all = await getVideos();
+          if (!active) return;
+          const visible = sortProjects(selectPublicVideos(all, "work"), "newest");
+          // Use the archive's own copy of this film when present so its
+          // position is real; fall back to the directly-fetched document.
+          setArchive(
+            visible.some((item) => item.id === current.id)
+              ? visible
+              : [current, ...visible]
+          );
         } catch (relatedError) {
-          console.warn("Related projects could not be loaded:", relatedError);
+          console.warn("Archive navigation could not be loaded:", relatedError);
         }
       } catch (error) {
         if (active) {
           console.error("Failed to fetch work detail:", error);
-          setAllWorks([]);
           setLoadError(true);
         }
       } finally {
@@ -156,28 +117,44 @@ export default function WorkDetail() {
     };
   }, [id]);
 
-  const { work, prevWork, nextWork, recommended } = useMemo(() => {
-    const index = allWorks.findIndex((item) => item.id === id);
-    if (index === -1) {
-      return { work: null, prevWork: null, nextWork: null, recommended: [] };
-    }
+  const { work, position, related } = useMemo(() => {
+    const current = archive.find((item) => item.id === id) || target;
+    if (!current) return { work: null, position: null, related: [] };
 
-    const current = allWorks[index];
-    const others = allWorks.filter((item) => item.id !== id);
-    const sameCategory = others.filter(
-      (item) => current.category && item.category === current.category
-    );
-    const rest = others.filter(
-      (item) => !current.category || item.category !== current.category
-    );
-
+    const pos = getArchivePosition(archive, id);
+    const exclude = [pos.prev?.id, pos.next?.id].filter(Boolean);
     return {
       work: current,
-      prevWork: allWorks[index - 1] || null,
-      nextWork: allWorks[index + 1] || null,
-      recommended: [...sameCategory, ...rest].slice(0, 3),
+      position: pos,
+      related: getRelatedProjects(archive, current, { limit: 3, exclude }),
     };
-  }, [id, allWorks]);
+  }, [archive, target, id]);
+
+  const prevWork = position?.prev || null;
+  const nextWork = position?.next || null;
+
+  // ←/→ move through the archive. Ignored while typing and while the native
+  // video element has focus, because there the arrow keys seek the video.
+  useEffect(() => {
+    if (!prevWork && !nextWork) return undefined;
+    const onKeyDown = (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (
+        event.target?.closest?.(
+          "input, textarea, select, video, [contenteditable='true']"
+        )
+      ) {
+        return;
+      }
+      if (event.key === "ArrowLeft" && prevWork) {
+        navigate(`/work/${prevWork.id}`);
+      } else if (event.key === "ArrowRight" && nextWork) {
+        navigate(`/work/${nextWork.id}`);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [prevWork, nextWork, navigate]);
 
   const videoJsonLd = useMemo(() => {
     if (!work) return null;
@@ -219,7 +196,6 @@ export default function WorkDetail() {
     return (
       <div className="wd-state" data-theme="dark">
         <Seo title="Loading film — Big Day" path={`/work/${id}`} />
-        <span className="eyebrow">Big Day Archive</span>
         <p className="wd-state__text mono" role="status">
           Retrieving film…
         </p>
@@ -236,34 +212,36 @@ export default function WorkDetail() {
           noIndex
         />
         <div className="wd-state__inner">
-          <span className="eyebrow">Work</span>
+          <p className="wd-eyebrow">Archive</p>
           <h1>{loadError ? "Project unavailable." : "Project not found."}</h1>
           <p className="wd-state__desc">
             {loadError
               ? "Project details could not be loaded right now. Check your connection and try again."
               : "This film may have been removed or is not published in the public archive."}
           </p>
-          <button
-            type="button"
-            onClick={() => navigate("/work")}
-            className="btn btn-primary"
-          >
+          <Link to="/work" className="btn btn-primary">
             <ArrowLeft size={15} aria-hidden="true" />
-            Return to Work
-          </button>
+            Return to the archive
+          </Link>
         </div>
       </div>
     );
   }
 
-  const durationFormatted = formatDuration(work.duration);
+  const durationLabel = formatDuration(work.duration);
+  const clientName = work.client || work.clientName;
+  const tags = Array.isArray(work.tags) ? work.tags.filter(Boolean) : [];
+  const bookingEmail = content?.contact?.bookingEmail || content?.contact?.email || "";
+  const hasPosition = position && position.index !== -1 && position.total > 1;
+
+  // Only facts a visitor cares about. Hosting details (Vimeo / Publitio) are
+  // an implementation detail and are intentionally not shown.
   const specRows = [
     ["Category", work.category],
-    ["Client", work.client || work.clientName],
+    ["Client", clientName],
     ["Year", work.year],
     ["Resolution", work.resolution],
-    ["Duration", durationFormatted],
-    ["Format", work.platform ? work.platform.toUpperCase() : ""],
+    ["Duration", durationLabel],
   ].filter(([, value]) => Boolean(value));
 
   return (
@@ -272,9 +250,7 @@ export default function WorkDetail() {
         title={`${work.title || "Project"} — Big Day`}
         description={
           work.description ||
-          `Watch ${work.title || "this film"}${
-            work.category ? ` — ${work.category}` : ""
-          } by Big Day.`
+          `Watch ${work.title || "this film"}${work.category ? ` — ${work.category}` : ""} by Big Day.`
         }
         image={work.thumbnail || undefined}
         path={`/work/${work.id}`}
@@ -282,58 +258,51 @@ export default function WorkDetail() {
         jsonLd={videoJsonLd}
       />
 
-      <section className="wd-theater" data-theme="dark">
-        <div className="wd-theater__shell">
-          <div className="wd-breadcrumb">
-            <Link to="/work" className="wd-actionbar__back">
+      {/* ── Theatre ─────────────────────────────────────────────── */}
+      <section className="wd-theatre" data-theme="dark" aria-label="Film viewer">
+        {work.thumbnail && (
+          <img
+            className="wd-theatre__ambient"
+            src={work.thumbnail}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+          />
+        )}
+        <div className="wd-theatre__shell">
+          <nav className="wd-crumbs" aria-label="Breadcrumb">
+            <Link to="/work" className="wd-crumbs__back">
               <ArrowLeft size={15} aria-hidden="true" />
-              <span>Back to Work</span>
+              <span>Archive</span>
             </Link>
-            <span className="wd-actionbar__tag mono">
-              {[work.category, work.year].filter(Boolean).join(" · ") || "Selected Film"}
-            </span>
+            {work.category && <span className="wd-crumbs__trail">{work.category}</span>}
+            {hasPosition && (
+              <span className="wd-crumbs__index mono" aria-label={`Film ${position.index + 1} of ${position.total}`}>
+                {pad(position.index + 1)} / {pad(position.total)}
+              </span>
+            )}
+          </nav>
+
+          <div className="wd-screen">
+            <FilmPlayer work={work} />
           </div>
-          <div className="wd-theater__frame">
-            <VideoPlayer work={work} />
-          </div>
 
-          <div className="wd-details">
-            <div className="wd-details__main">
-              <div className="wd-pills">
-                {work.resolution && (
-                  <span className="wd-pill mono">
-                    <Film size={13} aria-hidden="true" />
-                    {work.resolution}
-                  </span>
-                )}
-                {durationFormatted && (
-                  <span className="wd-pill mono">
-                    <Clock size={13} aria-hidden="true" />
-                    {durationFormatted}
-                  </span>
-                )}
-                {work.year && (
-                  <span className="wd-pill mono">
-                    <Calendar size={13} aria-hidden="true" />
-                    {work.year}
-                  </span>
-                )}
-              </div>
+          <div className="wd-slate">
+            <div className="wd-slate__main">
+              <p className="wd-eyebrow">
+                {[work.category, work.year].filter(Boolean).join(" · ") || "Selected film"}
+              </p>
+              <h1 className="wd-title">{work.title || "Untitled film"}</h1>
+              {work.description && <p className="wd-description">{work.description}</p>}
 
-              <h1 className="wd-title">{work.title || "Untitled Film"}</h1>
-
-              {work.description && (
-                <p className="wd-description">{work.description}</p>
-              )}
-
-              {Array.isArray(work.tags) && work.tags.length > 0 && (
-                <div className="wd-tags" aria-label="Project tags">
-                  {work.tags.map((tag) => (
-                    <span className="wd-tag mono" key={tag}>
+              {tags.length > 0 && (
+                <ul className="wd-tags" aria-label="Project tags">
+                  {tags.map((tag) => (
+                    <li className="wd-tag" key={tag}>
                       {tag}
-                    </span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
 
               <div className="wd-actions">
@@ -344,20 +313,18 @@ export default function WorkDetail() {
                   Start a similar project
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
-                <a
-                  href={`mailto:studio@bigday.com?subject=${encodeURIComponent(
-                    `Booking enquiry: ${work.title || "Film project"}`
-                  )}`}
-                  className="btn btn-secondary"
-                >
-                  <Mail size={15} aria-hidden="true" />
-                  Email Studio
-                </a>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={handleShare}
-                >
+                {bookingEmail && (
+                  <a
+                    className="btn btn-secondary"
+                    href={`mailto:${bookingEmail}?subject=${encodeURIComponent(
+                      `Enquiry: ${work.title || "Film project"}`
+                    )}`}
+                  >
+                    <Mail size={15} aria-hidden="true" />
+                    Email the studio
+                  </a>
+                )}
+                <button type="button" className="btn btn-secondary" onClick={handleShare}>
                   <Share2 size={15} aria-hidden="true" />
                   Share
                 </button>
@@ -380,8 +347,8 @@ export default function WorkDetail() {
             </div>
 
             {specRows.length > 0 && (
-              <aside className="wd-specs" aria-label="Project specifications">
-                <h2>Project Details</h2>
+              <aside className="wd-specs" aria-label="Project details">
+                <h2 className="wd-specs__title">Project details</h2>
                 <dl className="wd-specs__list">
                   {specRows.map(([label, value]) => (
                     <div className="wd-specs__row" key={label}>
@@ -396,77 +363,90 @@ export default function WorkDetail() {
         </div>
       </section>
 
-      {recommended.length > 0 && (
-        <section className="wd-related" data-theme="light">
+      {/* ── Continue through the archive ────────────────────────── */}
+      {(nextWork || prevWork) && (
+        <nav className="wd-next" data-theme="dark" aria-label="Continue through the archive">
+          <div className="wd-next__shell">
+            {nextWork && (
+              <Link
+                to={`/work/${nextWork.id}`}
+                className="wd-next__card"
+                aria-keyshortcuts="ArrowRight"
+              >
+                <div className="wd-next__poster">
+                  <Poster project={nextWork} />
+                </div>
+                <div className="wd-next__copy">
+                  <span className="wd-next__label mono">
+                    Next film{position?.index >= 0 && ` · ${pad(((position.index + 1) % position.total) + 1)} / ${pad(position.total)}`}
+                  </span>
+                  <span className="wd-next__name">{nextWork.title || "Untitled film"}</span>
+                  {nextWork.category && <span className="wd-next__meta">{nextWork.category}</span>}
+                  <span className="wd-next__go">
+                    Watch <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+            )}
+
+            {prevWork && prevWork.id !== nextWork?.id && (
+              <Link
+                to={`/work/${prevWork.id}`}
+                className="wd-next__prev"
+                aria-keyshortcuts="ArrowLeft"
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>
+                  <span className="wd-next__label mono">Previous film</span>
+                  <span className="wd-next__prev-name">{prevWork.title || "Untitled film"}</span>
+                </span>
+              </Link>
+            )}
+          </div>
+          <p className="wd-next__hint mono" aria-hidden="true">
+            ← → to move between films
+          </p>
+        </nav>
+      )}
+
+      {/* ── Related ─────────────────────────────────────────────── */}
+      {related.length > 0 && (
+        <section className="wd-related" data-theme="light" aria-labelledby="wd-related-heading">
           <div className="wd-related__shell">
             <div className="wd-related__head">
               <div>
-                <p className="eyebrow">Continue watching</p>
-                <h2>
-                  More from the <em>archive.</em>
+                <p className="wd-eyebrow wd-eyebrow--light">More to watch</p>
+                <h2 id="wd-related-heading">
+                  {work.category ? `More like this` : `From the archive`}
                 </h2>
               </div>
               <Link to="/work" className="vf-link">
-                All work <ArrowRight size={15} aria-hidden="true" />
+                Full archive <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
 
-            <div className="wd-related__grid">
-              {recommended.map((item) => (
-                <Link
-                  key={item.id}
-                  to={`/work/${item.id}`}
-                  className="wd-related__card"
-                >
-                  <div className="wd-related__thumb">
-                    {item.thumbnail ? (
-                      <img src={item.thumbnail} alt="" loading="lazy" decoding="async" />
-                    ) : (
-                      <div className="wd-related__placeholder" aria-hidden="true" />
-                    )}
-                  </div>
-                  <h3>{item.title || "Untitled Film"}</h3>
-                  {item.category && <p>{item.category}</p>}
-                </Link>
-              ))}
-            </div>
+            <ul className="wd-related__grid">
+              {related.map((item) => {
+                const duration = formatDuration(item.duration);
+                return (
+                  <li key={item.id}>
+                    <Link to={`/work/${item.id}`} className="wd-related__card">
+                      <div className="wd-related__thumb">
+                        <Poster project={item} />
+                        {duration && <span className="wd-related__dur mono">{duration}</span>}
+                      </div>
+                      <div className="wd-related__caption">
+                        <h3>{item.title || "Untitled film"}</h3>
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </div>
+                      {item.category && <p>{item.category}</p>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
-      )}
-
-      {(prevWork || nextWork) && (
-        <nav className="wd-pagination" data-theme="light" aria-label="Adjacent films">
-          <div className="wd-pagination__grid">
-            {prevWork ? (
-              <Link to={`/work/${prevWork.id}`} className="wd-pagination__link">
-                <span className="wd-pagination__dir mono">
-                  <ArrowLeft size={14} aria-hidden="true" /> Previous
-                </span>
-                <span className="wd-pagination__name">
-                  {prevWork.title || "Untitled"}
-                </span>
-              </Link>
-            ) : (
-              <span aria-hidden="true" />
-            )}
-
-            {nextWork ? (
-              <Link
-                to={`/work/${nextWork.id}`}
-                className="wd-pagination__link wd-pagination__link--next"
-              >
-                <span className="wd-pagination__dir mono">
-                  Next <ArrowRight size={14} aria-hidden="true" />
-                </span>
-                <span className="wd-pagination__name">
-                  {nextWork.title || "Untitled"}
-                </span>
-              </Link>
-            ) : (
-              <span aria-hidden="true" />
-            )}
-          </div>
-        </nav>
       )}
     </div>
   );
