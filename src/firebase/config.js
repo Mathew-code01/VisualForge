@@ -18,12 +18,26 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-// ✅ EXPORT AUTH SO THE LOGIN PAGE CAN USE IT
-export const auth = getAuth(app); 
+// Auth can fail to initialise (e.g. a missing/invalid API key). That must not
+// blank the whole public site: public pages never need auth. Consumers treat
+// `auth === null` as "nobody is signed in", which is fail-closed for admin.
+let authInstance = null;
+try {
+  authInstance = getAuth(app);
+} catch (error) {
+  console.error("[firebase] Auth unavailable:", error?.code || error?.message);
+}
+export const auth = authInstance;
 
 export const db = initializeFirestore(app, {
   experimentalForceLongPolling: true,
   useFetchStreams: false,
 });
 
-export const storage = getStorage(app);
+let storageInstance = null;
+try {
+  storageInstance = getStorage(app);
+} catch (error) {
+  console.error("[firebase] Storage unavailable:", error?.code || error?.message);
+}
+export const storage = storageInstance;
