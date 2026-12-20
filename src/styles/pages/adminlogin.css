@@ -28,8 +28,16 @@
   overflow: hidden;
   display: flex;
   align-items: center;
+  justify-content: center;
   padding: clamp(var(--spacing-8), 6vw, var(--spacing-12));
-  background: var(--gradient-dark-blue);
+  background: var(--ink-elevated);
+  border-right: 1px solid var(--border);
+}
+
+.admin-brand__logo {
+  height: 24px;
+  width: auto;
+  object-fit: contain;
 }
 
 .admin-brand__mesh {
@@ -121,11 +129,16 @@
 
 .admin-brand__statement h1 {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
-  font-weight: var(--font-bold);
-  line-height: 1.1;
-  letter-spacing: var(--tracking-tight);
-  color: #ffffff;
+  font-size: clamp(1.85rem, 3vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--paper-text);
+}
+
+.admin-brand__statement h1 em {
+  font-style: italic;
+  color: var(--brand-blue-soft);
 }
 
 .admin-brand__statement p {
@@ -142,10 +155,12 @@
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-4);
-  border-radius: 999px;
+  padding: 8px 14px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--ink-canvas);
   font-size: var(--text-xs);
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--paper-text-muted);
 }
 
 .admin-brand__discipline svg { color: var(--color-accent); }
@@ -183,16 +198,15 @@
    AUTHENTICATION PANEL
 ============================================================ */
 
-.admin-panel {
+.admin-auth .admin-panel {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: clamp(var(--spacing-6), 5vw, var(--spacing-10));
-  background: var(--color-bg);
-  padding-top: 96px;
+  background: var(--ink-canvas);
 }
 
-.admin-panel__inner { width: 100%; max-width: 1280px; }
+.admin-auth .admin-panel__inner { width: 100%; max-width: 440px; }
 
 /* ============================================================
    CARD
@@ -201,22 +215,24 @@
 .admin-card {
   position: relative;
   padding: clamp(var(--spacing-7), 4vw, var(--spacing-9));
-  border-radius: var(--radius-2xl);
+  border-radius: var(--radius-sm);
+  background: var(--ink-elevated);
+  border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-5);
 
   opacity: 0;
-  transform: translateY(24px) scale(0.98);
-  animation: admin-card-in 700ms var(--ease-premium) forwards;
-  animation-delay: 150ms;
+  transform: translateY(16px);
+  animation: admin-card-in 480ms var(--ease-editorial) forwards;
+  animation-delay: 80ms;
 }
 
 @keyframes admin-card-in {
   to { opacity: 1; transform: none; }
 }
 
-.admin-card:hover { box-shadow: var(--glass-shadow), 0 30px 80px rgba(37, 99, 235, 0.12); }
+.admin-card:hover { border-color: var(--border-strong); }
 
 .admin-card__eyebrow { margin-bottom: 2px; }
 

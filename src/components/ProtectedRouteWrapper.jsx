@@ -1,7 +1,5 @@
-// src/components/ProtectedRouteWrapper.jsx
-import React from "react";
-import { useAuth } from "../context/useAuth";
 import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 
 export default function ProtectedRouteWrapper({ children }) {
   const { isAdmin, loading } = useAuth();
@@ -9,39 +7,13 @@ export default function ProtectedRouteWrapper({ children }) {
   if (loading) {
     return (
       <div
-        className="admin-page-wrapper"
-        style={{ background: "var(--color-bg-alt)" }}
+        className="route-loading"
+        data-theme="dark"
+        style={{ minHeight: "100svh" }}
+        role="status"
+        aria-live="polite"
       >
-        <div
-          className="admin-glass-card"
-          style={{
-            textAlign: "center",
-            border: "none",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {/* Pulse now uses brand vibrant blue */}
-          <div
-            className="auth-pulse"
-            style={{ background: "var(--color-secondary-bright)" }}
-          ></div>
-          <p
-            style={{
-              color: "var(--color-primary-deep)",
-              letterSpacing: "0.3em",
-              fontSize: "9px",
-              fontWeight: "800",
-              marginTop: "30px",
-              opacity: 0.8,
-              textTransform: "uppercase",
-            }}
-          >
-            Verifying_Identity
-          </p>
-        </div>
+        Verifying admin session…
       </div>
     );
   }
