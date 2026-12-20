@@ -1,87 +1,177 @@
-// server/index.js
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import multer from "multer";
-import crypto from "crypto"; 
+import crypto from "crypto";
+import path from "path";
+import { fileURLToPath } from "url";
 
+import { db } from "./firebaseAdmin.js";
 import getPublitioUsage from "./functions/getPublitioUsage.js";
 import uploadPublitio from "./functions/uploadPublitio.js";
 import deletePublitio from "./functions/deletePublitio.js";
-import getVimeoUsage from "./functions/getVimeoUsage.js"
+import getVimeoUsage from "./functions/getVimeoUsage.js";
 import uploadVimeo from "./functions/uploadVimeo.js";
 import deleteVimeo from "./functions/deleteVimeo.js";
-
-
+import contactHandler from "./functions/contact.js";
+import { createEnquiriesHandlers } from "./functions/enquiries.js";
+import { createContentHandlers } from "./functions/content.js";
+import { checkAdmin } from "./middleware/auth.js";
 
 dotenv.config();
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+const allowedVideoTypes = new Set([
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+]);
 
-// TEMP folder for uploads
-const upload = multer({ dest: "uploads/" });
+export function createApp({
+  authMiddleware = checkAdmin,
+  contact = contactHandler,
+  publitioUsage = getPublitioUsage,
+  publitioUpload = uploadPublitio,
+  publitioDelete = deletePublitio,
+  vimeoUsage = getVimeoUsage,
+  vimeoUpload = uploadVimeo,
+  vimeoDelete = deleteVimeo,
+  enquiriesHandlers = createEnquiriesHandlers(),
+  contentHandlers = createContentHandlers(),
+} = {}) {
+  const app = express();
 
-// Publitio usage
-app.get("/api/getPublitioUsage", getPublitioUsage);
+  app.use(cors());
+  app.use(express.json({ limit: "1mb" }));
 
-// Add this import at the top of index.js if not there
+  // Request logger
+  app.use((req, res, next) => {
+    const start = Date.now();
+    res.on("finish", () => {
+      const durationMs = Date.now() - start;
+      console.log(`[API] ${req.method} ${req.originalUrl} ${res.statusCode} ${durationMs}ms`);
+    });
+    next();
+  });
 
+  const upload = multer({
+    dest: "uploads/",
+    limits: { fileSize: 100 * 1024 * 1024, files: 1 },
+    fileFilter: (_req, file, callback) => {
+      if (allowedVideoTypes.has(file.mimetype)) {
+        return callback(null, true);
+      }
+      const err = new Error("Unsupported video file type. Use MP4, WebM, or MOV.");
+      err.statusCode = 400;
+      return callback(err);
+    },
+  });
 
-// ... inside your routes section
+  // Health & configuration status (non-sensitive booleans only)
+  app.get("/api/health", (_req, res) => {
+    res.json({
+      success: true,
+      service: "visualforge-api",
+      firebaseAdminReady: Boolean(db),
+      contactConfigured: Boolean(
+        db ||
+          (process.env.RESEND_API_KEY &&
+            process.env.CONTACT_TO_EMAIL &&
+            process.env.CONTACT_FROM_EMAIL)
+      ),
+    });
+  });
 
-app.get('/api/getPublitioDetails/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const cleanId = id.trim(); // Removes that %20 space error
+  // Public CMS content & contact enquiry routes
+  app.get("/api/content", contentHandlers.getContent);
+  app.post("/api/contact", contact);
 
-    const API_KEY = process.env.PUBLITIO_API_KEY;
-    const API_SECRET = process.env.PUBLITIO_API_SECRET;
+  // Admin CMS & enquiry management
+  app.put("/api/admin/content", authMiddleware, contentHandlers.updateContent);
+  app.get("/api/admin/enquiries", authMiddleware, enquiriesHandlers.listEnquiries);
+  app.patch("/api/admin/enquiries/:id", authMiddleware, enquiriesHandlers.updateEnquiry);
+  app.delete("/api/admin/enquiries/:id", authMiddleware, enquiriesHandlers.deleteEnquiry);
 
-    // 1. Generate Dynamic Signature (Same as your upload logic)
-    const api_timestamp = Math.floor(Date.now() / 1000).toString();
-    const api_nonce = crypto.randomBytes(4).toString('hex');
-    const signature_string = api_timestamp + api_nonce + API_SECRET;
-    const api_signature = crypto.createHash("sha1").update(signature_string).digest("hex");
+  // Admin-protected storage & media operations
+  app.get("/api/getPublitioUsage", authMiddleware, publitioUsage);
 
-    // 2. Build the Secure URL
-    const publitioUrl = `https://api.publit.io/v1/files/show/${cleanId}?api_key=${API_KEY}&api_timestamp=${api_timestamp}&api_nonce=${api_nonce}&api_signature=${api_signature}`;
+  app.get("/api/getPublitioDetails/:id", authMiddleware, async (req, res) => {
+    try {
+      const cleanId = String(req.params.id || "").trim();
+      if (!/^[A-Za-z0-9_-]{3,64}$/.test(cleanId)) {
+        return res.status(400).json({ success: false, error: "Invalid Publitio asset ID." });
+      }
 
-    console.log(`📡 Fetching metadata for Publitio ID: ${cleanId}`);
+      const API_KEY = process.env.PUBLITIO_API_KEY;
+      const API_SECRET = process.env.PUBLITIO_API_SECRET;
+      if (!API_KEY || !API_SECRET) {
+        return res.status(503).json({ success: false, error: "Publitio integration is not configured." });
+      }
 
-    const publitioResponse = await fetch(publitioUrl);
-    const data = await publitioResponse.json();
+      const api_timestamp = Math.floor(Date.now() / 1000).toString();
+      const api_nonce = crypto.randomBytes(4).toString("hex");
+      const signature_string = api_timestamp + api_nonce + API_SECRET;
+      const api_signature = crypto
+        .createHash("sha1")
+        .update(signature_string)
+        .digest("hex");
 
-    if (!data.success) {
-      console.error("❌ Publitio API Error:", data.error?.message);
-      return res.status(404).json({ success: false, error: data.error?.message || "File not found" });
+      const publitioUrl = `https://api.publit.io/v1/files/show/${encodeURIComponent(cleanId)}?api_key=${API_KEY}&api_timestamp=${api_timestamp}&api_nonce=${api_nonce}&api_signature=${api_signature}`;
+      const publitioResponse = await fetch(publitioUrl);
+      const data = await publitioResponse.json();
+
+      if (!data.success) {
+        return res.status(404).json({
+          success: false,
+          error: data.error?.message || "File not found",
+        });
+      }
+
+      return res.json({ success: true, ...data });
+    } catch (error) {
+      console.error("Publitio details error:", error.message);
+      return res.status(500).json({ success: false, error: "Failed to fetch Publitio metadata." });
+    }
+  });
+
+  app.post("/api/uploadPublitio", authMiddleware, upload.single("file"), publitioUpload);
+  app.delete("/api/deletePublitio/:id", authMiddleware, publitioDelete);
+
+  app.get("/api/getVimeoUsage", authMiddleware, vimeoUsage);
+  app.post("/api/uploadVimeo", authMiddleware, vimeoUpload);
+  app.post("/api/deleteVimeo", authMiddleware, vimeoDelete);
+
+  // Centralized error handler (including Multer file limit/type errors)
+  app.use((err, _req, res, _next) => {
+    void _next;
+    if (err instanceof multer.MulterError) {
+      const status = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+      const message =
+        err.code === "LIMIT_FILE_SIZE"
+          ? "File exceeds the 100 MB Publitio upload limit."
+          : err.message;
+      return res.status(status).json({ success: false, error: message });
     }
 
-    // 3. Return the data to your Recovery Tab
-    res.json({ success: true, ...data });
+    const status = err.statusCode || 500;
+    return res.status(status).json({
+      success: false,
+      error: err.message || "Unexpected server error.",
+    });
+  });
 
-  } catch (error) {
-    console.error("🔥 Server Error:", error.message);
-    res.status(500).json({ success: false, error: error.message });
-  }
-});
+  return app;
+}
 
-// Publitio upload (backend only)
-app.post("/api/uploadPublitio", upload.single("file"), uploadPublitio);
+const isMainModule =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
-app.delete("/api/deletePublitio/:id", deletePublitio);
+if (isMainModule) {
+  const PORT = process.env.PORT || 3000;
+  const app = createApp();
+  app.listen(PORT, () => {
+    console.log(`VisualForge API running on port ${PORT}`);
+  });
+}
 
-app.get("/api/getVimeoUsage", getVimeoUsage)
-
-app.post("/api/uploadVimeo", uploadVimeo);
-
-app.post("/api/deleteVimeo", deleteVimeo);
-
-
-
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-  console.log(`Backend running on port ${PORT}`);
-});
+export default createApp;
