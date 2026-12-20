@@ -5,6 +5,7 @@ import SiteHeader from "../components/layout/SiteHeader";
 import SiteFooter from "../components/layout/SiteFooter";
 import ScrollToTop from "../components/ScrollToTop";
 import ScrollProgress from "../components/motion/ScrollProgress";
+import SitePreloader from "../components/motion/SitePreloader";
 import ErrorBoundary from "../components/ErrorBoundary";
 import Seo from "../components/Seo";
 import { EDITORIAL_EASE } from "../utils/motion";
@@ -66,6 +67,7 @@ export default function MainLayout() {
           Skip to content
         </a>
         <ScrollProgress />
+        <SitePreloader />
         <SiteHeader />
         <motion.main
           id="main-content"
