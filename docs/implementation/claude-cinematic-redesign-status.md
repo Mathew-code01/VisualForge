@@ -2,18 +2,18 @@
 
 Branched from `feat/visualforge-cinematic-motion-refinement` @ `3967997`. `main` and the older design branches were not touched.
 
-## Verification scope (read this first)
+## Verification scope
 
-This slice was built in an environment with **no browser, no Firestore access and no access to the live site**. What was and was not verified:
+A headless browser became available in the second session, so pages were screenshotted and inspected, but **never against real Firestore/Vimeo data or on a real phone/GPU**. A QA harness (`qa/`) feeds the real page code synthetic fixtures; screenshots therefore show invented films.
 
 | Verified | How |
 | --- | --- |
-| Build, lint (0 errors), all unit tests | `npm run build / lint / test` |
-| Player markup for Vimeo, native video, missing thumbnail, missing source | Server-render smoke test through Vite (12 checks) |
-| Previous/Next + related-film logic | 8 unit tests in `tests/projectNavigation.test.js` |
-| **Not verified** | Visual appearance at any breakpoint, real Firestore data, real Vimeo playback, touch behaviour, animation performance |
-
-Everything visual below needs a human pass in a real browser before merge.
+| Build, lint (0 errors), 26 unit tests | `npm run build / lint / test` |
+| Home, Services, About, Work Detail visuals | Playwright screenshots at 1440 and 390 px |
+| Hero with film / nothing uploaded / Firestore error / reduced motion | harness scenarios `full`, `empty`, `error`, `--reduced` |
+| Layers scene at 0 / 35 / 70 / 100 % scroll | `qa/scroll-shots.py` |
+| All 6 admin routes redirect to `/admin-login` when signed out | `qa/admin-guard.py` |
+| **Not verified** | Real Vimeo/Publitio playback, real data, Work/Contact/Insights redesigns (not done), touch hardware, GPU/battery cost, server endpoints beyond the existing tests |
 
 ## Audit findings (verified in source)
 
@@ -38,12 +38,18 @@ Everything visual below needs a human pass in a real browser before merge.
 - `src/styles/pages/workdetail.css` — full rewrite on existing tokens, with `prefers-reduced-motion` support (the old file had none).
 - `src/components/motion/AmbientDepthCanvas.jsx` — animation loop now runs only while on-screen and the tab is visible.
 
-## Not done yet (recommended order)
+## Second session — changed
 
-1. Visual review of the above at 360 / 768 / 1280 / 1920 px.
-2. `FilmStrip`: one live preview at a time (poster-only otherwise), true native horizontal scroll on touch.
-3. Homepage narrative: scroll-linked continuity between hero → deck → selected work → reel.
-4. Work archive: search, category and sort polish.
-5. Services / About / Insights / Contact visual alignment; header and footer review.
-6. Decide where (if anywhere) WebGL earns its place; add React Three Fiber only for that scene, lazy-loaded.
-7. Dead-code removal (finding 9) and `index.html` positioning (finding 3).
+- `firebase/config.js`, `context/AuthContext.jsx`: Auth/Storage init can no longer blank the site; admin loading is bounded (8 s) and fails closed; removed fixed 400 ms delay; inactivity timer now sees touch/scroll.
+- Home: new `HeroScreen` (film shown at full brightness in a framed window; designed empty/error fallbacks), native-scroll `FilmStrip` with one live preview at a time (was 11 simultaneous videos), `LayerScene` (scroll-driven CSS-3D exploded stack of the services over a real film frame; static on phones/reduced motion), `ProcessTimeline`, `ClosingFan`.
+- `PageHero` shared by Services, About, Insights: the page's film beside a compact heading (was a giant headline over empty black).
+- No new dependencies. Three.js/GSAP were evaluated and not needed: CSS 3D + Motion `useScroll` delivers the depth with no WebGL cost.
+
+## Still not done (honest list)
+
+1. Work archive search/filter/sort redesign and Work hero; Contact page redesign; Insights article layout; footer/header redesign beyond the existing.
+2. Admin UI redesign (route protection verified, visuals untouched).
+3. Server/endpoint security review beyond the existing tests; Firestore rules review.
+4. Dead code removal (~55 unreferenced components, `App.jsx`) and old `cinema-hero` CSS.
+5. Self-hosting Poppins (currently Google Fonts), `index.html` positioning copy, lockfile registry URLs, email-domain confirmation.
+6. Real-device performance pass for the layers scene and hero tilt.
