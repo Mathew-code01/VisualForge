@@ -39,7 +39,7 @@ export default function FilmStrip({ projects = [], label = "Archive reel" }) {
               aria-label={`Watch ${project.title || "film"}`}
             >
               <div className="vf-filmstrip__frame">
-                <SmartVideo project={project} className="vf-filmstrip__video" threshold={0.12} rootMargin="120px" />
+                <SmartVideo project={{ ...project, displaySettings: { ...(project.displaySettings || {}), autoplay: true, muted: true, loop: true } }} className="vf-filmstrip__video" threshold={0.12} rootMargin="120px" />
                 <span className="vf-filmstrip__index mono">
                   {String(index + 1).padStart(2, "0")}
                 </span>
