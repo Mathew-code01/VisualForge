@@ -5,6 +5,8 @@
 
 .home-experience {
   --hx-gutter: var(--layout-gutter);
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 .experience-hero {
@@ -577,6 +579,19 @@
 }
 
 @media (max-width: 640px) {
+  .experience-hero {
+    padding: 96px 20px 40px;
+  }
+
+  .experience-hero h1 {
+    font-size: clamp(2.4rem, 11vw, 3.6rem);
+    word-break: break-word;
+  }
+
+  .experience-hero__bottom {
+    max-width: 100%;
+  }
+
   .home-selected__header {
     flex-direction: column;
     align-items: flex-start;

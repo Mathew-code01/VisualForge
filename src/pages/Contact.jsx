@@ -15,7 +15,7 @@ import {
   submitContactEnquiry,
   validateContactForm,
 } from "../services/contactService.js";
-import { staggerContainer, staggerItem } from "../utils/motion.js";
+import { heroContainer, heroItem } from "../utils/motion.js";
 
 import "../styles/pages/contact.css";
 
@@ -224,20 +224,20 @@ export default function Contact() {
       <header className="contact-hero" data-theme="dark">
         <div className="contact-hero__inner">
           <motion.div
-            variants={staggerContainer}
+            variants={heroContainer}
             initial="hidden"
             animate="show"
             className="contact-hero__copy"
           >
-            <motion.p className="contact-eyebrow" variants={staggerItem}>
+            <motion.p className="contact-eyebrow" variants={heroItem}>
               <span aria-hidden="true" /> Start a conversation
             </motion.p>
-            <motion.h1 variants={staggerItem}>
+            <motion.h1 variants={heroItem}>
               Let&apos;s find the
               <br />
               <em>right cut.</em>
             </motion.h1>
-            <motion.div className="contact-hero__bottom" variants={staggerItem}>
+            <motion.div className="contact-hero__bottom" variants={heroItem}>
               <p>
                 Tell us about your film, footage, timeline, and intended
                 deliverables. We&apos;ll respond with clear next steps.

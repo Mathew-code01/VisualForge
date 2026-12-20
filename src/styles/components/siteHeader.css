@@ -481,6 +481,8 @@
     display: flex;
     justify-content: space-between;
     min-height: var(--header-height-scrolled);
+    width: calc(100% - 32px);
+    gap: 12px;
   }
 
   .bd-header__nav,

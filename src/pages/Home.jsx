@@ -5,7 +5,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Play } from "lucide-react";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
-import { VIEWPORT_ONCE, staggerContainer, staggerItem } from "../utils/motion.js";
+import { VIEWPORT_ONCE, heroContainer, heroItem, staggerContainer, staggerItem } from "../utils/motion.js";
 import useSiteContent from "../hooks/useSiteContent.js";
 import SmartVideo from "../components/SmartVideo";
 import Seo from "../components/Seo";
@@ -109,19 +109,19 @@ export default function Home() {
       <section className="experience-hero" data-theme="dark">
         <motion.div
           className="experience-hero__copy"
-          variants={staggerContainer}
+          variants={heroContainer}
           initial="hidden"
           animate="show"
         >
-          <motion.p className="experience-kicker" variants={staggerItem}>
+          <motion.p className="experience-kicker" variants={heroItem}>
             <span aria-hidden="true" /> {content.home.kicker}
           </motion.p>
-          <motion.h1 variants={staggerItem}>
+          <motion.h1 variants={heroItem}>
             {content.home.headlineLine1}
             <br />
             <em>{content.home.headlineEmphasis}</em> {content.home.headlineLine2}
           </motion.h1>
-          <motion.div className="experience-hero__bottom" variants={staggerItem}>
+          <motion.div className="experience-hero__bottom" variants={heroItem}>
             <p>{content.home.subheadline}</p>
             <Link
               to="/work"
@@ -131,7 +131,7 @@ export default function Home() {
               <ArrowDownRight size={20} aria-hidden="true" />
             </Link>
           </motion.div>
-          <motion.div className="experience-hero__meta" variants={staggerItem}>
+          <motion.div className="experience-hero__meta" variants={heroItem}>
             <span>Selected archive</span>
             <span className="mono">
               {status === "loading"

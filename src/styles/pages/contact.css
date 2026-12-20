@@ -431,12 +431,27 @@
 
 @media (max-width: 600px) {
   .contact-hero {
-    padding-top: 104px;
+    padding: 100px 20px 40px;
+  }
+
+  .contact-hero h1 {
+    font-size: clamp(2.4rem, 11vw, 3.6rem);
+  }
+
+  .contact-workspace,
+  .contact-faq {
+    padding-inline: 20px;
   }
 
   .contact-hero__bottom {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .contact-hero__meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
 
   .contact-scope__grid,

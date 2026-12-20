@@ -6,7 +6,7 @@ import Seo from "../components/Seo";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
-import { staggerContainer, staggerItem } from "../utils/motion.js";
+import { heroContainer, heroItem } from "../utils/motion.js";
 import "../styles/pages/editorialPages.css";
 
 export default function Insights() {
@@ -40,15 +40,15 @@ export default function Insights() {
 
       <header className="editorial-hero editorial-hero--dark" data-theme="dark">
         <motion.div
-          variants={staggerContainer}
+          variants={heroContainer}
           initial="hidden"
           animate="show"
           className="editorial-hero__top"
         >
-          <motion.p className="editorial-eyebrow" variants={staggerItem}>
+          <motion.p className="editorial-eyebrow" variants={heroItem}>
             <span aria-hidden="true" /> Notes on the moving image
           </motion.p>
-          <motion.h1 variants={staggerItem}>
+          <motion.h1 variants={heroItem}>
             Ideas take shape
             <br />
             in the <em>edit.</em>

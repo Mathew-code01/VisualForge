@@ -28,4 +28,23 @@ export const staggerItem = {
   },
 };
 
+// Above-the-fold hero variants: never hide text at opacity: 0 on first paint.
+export const heroContainer = {
+  hidden: {},
+  show: {
+    transition: {
+      staggerChildren: 0.05,
+    },
+  },
+};
+
+export const heroItem = {
+  hidden: { opacity: 1, y: 14 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.46, ease: EDITORIAL_EASE },
+  },
+};
+
 export const VIEWPORT_ONCE = { once: true, amount: 0.15 };

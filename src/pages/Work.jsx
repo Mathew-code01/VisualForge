@@ -9,7 +9,7 @@ import PerspectiveStage from "../components/motion/PerspectiveStage";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { filterProjects, formatDuration, sortProjects } from "../utils/media.js";
-import { staggerContainer, staggerItem } from "../utils/motion.js";
+import { heroContainer, heroItem } from "../utils/motion.js";
 
 import "../styles/pages/work.css";
 
@@ -170,22 +170,22 @@ export default function Work() {
         <div className="work-hero__inner">
           <motion.div
             className="work-hero__copy"
-            variants={staggerContainer}
+            variants={heroContainer}
             initial="hidden"
             animate="show"
           >
-            <motion.p className="work-hero__eyebrow" variants={staggerItem}>
+            <motion.p className="work-hero__eyebrow" variants={heroItem}>
               <span aria-hidden="true" /> Selected archive
             </motion.p>
-            <motion.h1 className="work-hero__title" variants={staggerItem}>
+            <motion.h1 className="work-hero__title" variants={heroItem}>
               Stories people <em>remember.</em>
             </motion.h1>
-            <motion.p className="work-hero__text" variants={staggerItem}>
+            <motion.p className="work-hero__text" variants={heroItem}>
               Published video projects, campaign films, and short-form edits
               shaped around narrative clarity and pacing.
             </motion.p>
 
-            <motion.div className="work-hero__actions" variants={staggerItem}>
+            <motion.div className="work-hero__actions" variants={heroItem}>
               <a href="#work-archive" className="btn btn-primary">
                 Browse Archive <ArrowRight size={15} aria-hidden="true" />
               </a>

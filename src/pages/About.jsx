@@ -6,7 +6,7 @@ import Seo from "../components/Seo";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { sortProjects } from "../utils/media.js";
-import { staggerContainer, staggerItem } from "../utils/motion.js";
+import { heroContainer, heroItem } from "../utils/motion.js";
 import useSiteContent from "../hooks/useSiteContent.js";
 import "../styles/pages/editorialPages.css";
 
@@ -48,18 +48,18 @@ export default function About() {
         data-theme="light"
       >
         <motion.div
-          variants={staggerContainer}
+          variants={heroContainer}
           initial="hidden"
           animate="show"
           className="editorial-hero__top"
         >
           <motion.p
             className="editorial-eyebrow editorial-eyebrow--light"
-            variants={staggerItem}
+            variants={heroItem}
           >
             <span aria-hidden="true" /> {content.about.kicker}
           </motion.p>
-          <motion.h1 variants={staggerItem}>
+          <motion.h1 variants={heroItem}>
             {content.about.headlineLine1}
             <br />
             <em>{content.about.headlineEmphasis}</em>

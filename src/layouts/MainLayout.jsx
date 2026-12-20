@@ -5,6 +5,7 @@ import SiteHeader from "../components/layout/SiteHeader";
 import SiteFooter from "../components/layout/SiteFooter";
 import ScrollToTop from "../components/ScrollToTop";
 import ScrollProgress from "../components/motion/ScrollProgress";
+import ErrorBoundary from "../components/ErrorBoundary";
 import Seo from "../components/Seo";
 import { EDITORIAL_EASE } from "../utils/motion";
 
@@ -69,13 +70,15 @@ export default function MainLayout() {
         <motion.main
           id="main-content"
           key={pathname}
-          initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+          initial={reduceMotion ? false : { opacity: 1, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.24, ease: EDITORIAL_EASE }}
         >
-          <Suspense fallback={<RouteFallback />}>
-            <Outlet />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<RouteFallback />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </motion.main>
         <SiteFooter />
       </div>

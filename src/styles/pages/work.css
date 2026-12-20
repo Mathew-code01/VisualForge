@@ -621,7 +621,15 @@
 
 @media (max-width: 560px) {
   .work-hero {
-    padding-top: 104px;
+    padding: 100px 20px 40px;
+  }
+
+  .work-hero__title {
+    font-size: clamp(2.35rem, 10.5vw, 3.4rem);
+  }
+
+  .work-archive {
+    padding-inline: 20px;
   }
 
   .work-grid {
@@ -631,5 +639,14 @@
 
   .work-hero__actions .btn {
     width: 100%;
+  }
+
+  .work-sort {
+    width: 100%;
+  }
+
+  .work-sort select {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }

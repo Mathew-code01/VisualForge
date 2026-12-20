@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Seo from "../components/Seo";
 import useSiteContent from "../hooks/useSiteContent.js";
-import { VIEWPORT_ONCE, staggerContainer, staggerItem } from "../utils/motion";
+import { VIEWPORT_ONCE, heroContainer, heroItem, staggerContainer, staggerItem } from "../utils/motion";
 import "../styles/pages/editorialPages.css";
 
 export default function Services() {
@@ -18,15 +18,15 @@ export default function Services() {
 
       <header className="editorial-hero editorial-hero--dark" data-theme="dark">
         <motion.div
-          variants={staggerContainer}
+          variants={heroContainer}
           initial="hidden"
           animate="show"
           className="editorial-hero__top"
         >
-          <motion.p className="editorial-eyebrow" variants={staggerItem}>
+          <motion.p className="editorial-eyebrow" variants={heroItem}>
             <span aria-hidden="true" /> How the work gets made
           </motion.p>
-          <motion.h1 variants={staggerItem}>
+          <motion.h1 variants={heroItem}>
             From footage
             <br />
             to <em>feeling.</em>

@@ -42,6 +42,7 @@ import {
   Badge,
   EmptyState,
 } from "../components/admin/AdminShared.jsx";
+import Seo from "../components/Seo";
 import AdminNavigation from "../components/admin/AdminNavigation.jsx";
 
 import "../styles/pages/adminupload.css";
@@ -505,6 +506,7 @@ export default function AdminUpload() {
       setExistingLibrary(await getVideos());
     } catch (err) {
       console.error("Migration failed:", err);
+      setDuplicateWarning(err.message || "Migration failed.");
     } finally {
       setMigrating(false);
     }
@@ -512,6 +514,7 @@ export default function AdminUpload() {
 
   return (
   <div className="admin-shell">
+    <Seo title="Upload Media — Big Day Admin" noIndex />
 
     <AdminNavigation />
 

@@ -248,6 +248,8 @@
 html {
   scroll-behavior: smooth;
   background: var(--ink-canvas);
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
@@ -260,6 +262,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
+  max-width: 100%;
 }
 
 h1,
