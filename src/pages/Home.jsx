@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Play } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
 import {
   VIEWPORT_ONCE,
-  heroContainer,
-  heroItem,
   staggerContainer,
   staggerItem,
 } from "../utils/motion.js";
@@ -17,12 +15,11 @@ import useMediaPlacements, {
   resolvePlacedVideo,
   resolveShowcaseVideos,
 } from "../hooks/useMediaPlacements.js";
-import SmartVideo from "../components/SmartVideo";
 import Seo from "../components/Seo";
-import AmbientDepthCanvas from "../components/motion/AmbientDepthCanvas";
 import CinematicFrame from "../components/motion/CinematicFrame";
 import SpatialShowcase from "../components/motion/SpatialShowcase";
 import FilmStrip from "../components/motion/FilmStrip";
+import CinematicHomeHero from "../components/motion/CinematicHomeHero";
 import "../styles/pages/homeExperience.css";
 
 function ProjectPoster({ project, index }) {
@@ -108,94 +105,14 @@ export default function Home() {
       />
 
       {/* ============================================================
-          1. FULL-BLEED CINEMATIC HERO
+          1. CINEMATIC EDITORIAL HERO — REAL PUBLISHED PROJECT MEDIA
       ============================================================ */}
-      <section className="cinema-hero" data-theme="dark">
-        <div className="cinema-hero__backdrop" aria-hidden="true">
-          {hero && status === "ready" ? (
-            <SmartVideo project={hero} className="cinema-hero__video" threshold={0.05} />
-          ) : (
-            <div className="cinema-hero__fallback" />
-          )}
-          <div className="cinema-hero__scrim" />
-          <div className="cinema-hero__spotlight" />
-        </div>
-
-        <AmbientDepthCanvas className="cinema-hero__canvas" />
-
-        <div className="cinema-hero__content">
-          <motion.div
-            className="cinema-hero__copy"
-            variants={heroContainer}
-            initial="hidden"
-            animate="show"
-          >
-            <motion.p className="experience-kicker" variants={heroItem}>
-              <span aria-hidden="true" /> {content.home.kicker}
-            </motion.p>
-
-            <motion.h1 variants={heroItem}>
-              {content.home.headlineLine1}
-              <br />
-              <em>{content.home.headlineEmphasis}</em> {content.home.headlineLine2}
-            </motion.h1>
-
-            <motion.p className="cinema-hero__lead" variants={heroItem}>
-              {content.home.subheadline}
-            </motion.p>
-
-            <motion.div className="cinema-hero__actions" variants={heroItem}>
-              <Link to="/work" className="btn btn-primary btn-lg">
-                Explore Work <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-              {hero ? (
-                <Link to={`/work/${hero.id}`} className="btn btn-secondary btn-lg">
-                  <Play size={15} fill="currentColor" aria-hidden="true" />
-                  Watch Featured Film
-                </Link>
-              ) : (
-                <Link to="/contact" className="btn btn-secondary btn-lg">
-                  Start a Project
-                </Link>
-              )}
-            </motion.div>
-          </motion.div>
-
-          <div className="cinema-hero__footer">
-            <div className="cinema-hero__now-playing">
-              <span className="mono cinema-hero__label">
-                {hero ? "Now featured" : "Film archive"}
-              </span>
-              {hero ? (
-                <Link to={`/work/${hero.id}`} className="cinema-hero__film-link">
-                  <strong>{hero.title || "Untitled film"}</strong>
-                  {hero.category && <span>{hero.category}</span>}
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </Link>
-              ) : (
-                <span className="cinema-hero__status">
-                  {status === "loading"
-                    ? "Loading published films…"
-                    : status === "error"
-                      ? "Archive temporarily unavailable"
-                      : `${projects.length} films ready`}
-                </span>
-              )}
-            </div>
-
-            <a
-              href="#spatial-reel"
-              className="cinema-hero__scroll"
-              aria-label="Scroll to featured films"
-            >
-              <span className="mono">
-                {status === "ready" ? `${String(projects.length).padStart(2, "0")} films` : "Scroll"}
-              </span>
-              <ArrowDownRight size={18} aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </section>
+      <CinematicHomeHero
+        content={content.home}
+        projects={projects}
+        featuredProject={hero || projects[0] || null}
+        status={status}
+      />
 
       {/* ============================================================
           2. 3D SPATIAL FILM SHOWCASE (Real Firestore Videos)
