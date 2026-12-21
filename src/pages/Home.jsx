@@ -15,7 +15,6 @@ import useMediaPlacements, {
   resolvePlacedVideo,
   resolveShowcaseVideos,
 } from "../hooks/useMediaPlacements.js";
-import SmartVideo from "../components/SmartVideo";
 import Seo from "../components/Seo";
 import CinematicFrame from "../components/motion/CinematicFrame";
 import SpatialShowcase from "../components/motion/SpatialShowcase";
