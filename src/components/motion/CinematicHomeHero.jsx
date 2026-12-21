@@ -46,10 +46,13 @@ export default function CinematicHomeHero({
   const reduceMotion = useReducedMotion();
   const featured = featuredProject || projects[0] || null;
   const supportingProjects = useMemo(
-    () => projects.filter((project) => project.id !== featured?.id).slice(0, 3),
+    () => projects.filter((project) => project.id !== featured?.id && project.thumbnail).slice(0, 3),
     [projects, featured?.id]
   );
   const aspect = getAspect(featured);
+  const hasFeaturedMedia = Boolean(
+    featured?.url || featured?.thumbnail || (featured?.platform === "vimeo" && featured?.resourceId)
+  );
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -133,7 +136,7 @@ export default function CinematicHomeHero({
               <span className="mono">{featured ? "FEATURED FILM" : "THE FILM ARCHIVE"}</span>
             </div>
 
-            {featured ? (
+            {featured && hasFeaturedMedia ? (
               <Link
                 to={`/work/${featured.id}`}
                 className="ch-hero__featured-link"
