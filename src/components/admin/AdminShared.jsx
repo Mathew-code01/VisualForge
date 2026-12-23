@@ -20,6 +20,10 @@ export const CATEGORIES = [
   "Sports",
   "Social Media Content",
   "Promotional Video",
+  "Motion Design",
+  "Explainer",
+  "Event Promo",
+  "Documentary",
 ];
 
 export const WEBSITE_SECTIONS = [

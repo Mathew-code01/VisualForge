@@ -43,9 +43,155 @@ import {
   EmptyState,
 } from "../components/admin/AdminShared.jsx";
 import Seo from "../components/Seo";
+import { findLibraryEntry, libraryPrefill } from "../data/projectLibrary.js";
+import { getAspectCss, describeFormat } from "../utils/orientation.js";
 import AdminNavigation from "../components/admin/AdminNavigation.jsx";
 
 import "../styles/pages/adminupload.css";
+
+
+/* ============================================================
+   QUEUE EXTRAS — client, orientation, where it shows, poster, route, checklist
+============================================================ */
+
+const SHOW_ON = [
+  { id: "work", label: "Work archive" },
+  { id: "home", label: "Home" },
+  { id: "services", label: "Services" },
+  { id: "about", label: "About" },
+  { id: "insights", label: "Insights" },
+];
+const VIMEO_THRESHOLD_MB = 100; // mirrors uploadVideo(): files of 100 MB or more go to Vimeo
+
+function QueueExtras({ vid, updateItemStatus, uploading }) {
+  const sizeMB = vid.file ? vid.file.size / (1024 * 1024) : 0;
+  const viaVimeo = sizeMB >= VIMEO_THRESHOLD_MB;
+  const locked = uploading || vid.status === "success";
+
+  const togglePage = (id) =>
+    updateItemStatus(vid.preview, {
+      pageVisibility: { ...vid.pageVisibility, [id]: !vid.pageVisibility?.[id] },
+    });
+
+  const choosePoster = async (seconds) => {
+    updateItemStatus(vid.preview, { posterTime: seconds });
+    const thumb = await generateThumbnail(vid.file, { time: seconds });
+    if (thumb) updateItemStatus(vid.preview, { thumbnail: thumb });
+  };
+
+  return (
+    <div className="queue-extras">
+      <div className="queue-card__field">
+        <input
+          type="text"
+          value={vid.client || ""}
+          placeholder="Client or brand"
+          aria-label="Client or brand"
+          onChange={(e) => updateItemStatus(vid.preview, { client: e.target.value })}
+        />
+      </div>
+
+      <fieldset className="queue-extras__group" disabled={locked}>
+        <legend>Format</legend>
+        {["landscape", "portrait", "square"].map((value) => (
+          <label key={value} className={`chip ${vid.orientation === value ? "is-on" : ""}`}>
+            <input
+              type="radio"
+              name={`orientation-${vid.preview}`}
+              checked={vid.orientation === value}
+              onChange={() => updateItemStatus(vid.preview, { orientation: value })}
+            />
+            {value === "portrait" ? "Vertical" : value === "square" ? "Square" : "Widescreen"}
+          </label>
+        ))}
+        <span className="queue-extras__hint">Detected from the file: {vid.resolution || "unknown"}</span>
+      </fieldset>
+
+      <fieldset className="queue-extras__group" disabled={locked}>
+        <legend>Publishing</legend>
+        {[
+          ["active", "Published"],
+          ["draft", "Draft (hidden)"],
+        ].map(([value, label]) => (
+          <label key={value} className={`chip ${(vid.publishStatus || "active") === value ? "is-on" : ""}`}>
+            <input
+              type="radio"
+              name={`status-${vid.preview}`}
+              checked={(vid.publishStatus || "active") === value}
+              onChange={() => updateItemStatus(vid.preview, { publishStatus: value })}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="queue-extras__group" disabled={locked}>
+        <legend>Show on</legend>
+        {SHOW_ON.map((item) => (
+          <label key={item.id} className={`chip ${vid.pageVisibility?.[item.id] ? "is-on" : ""}`}>
+            <input
+              type="checkbox"
+              checked={Boolean(vid.pageVisibility?.[item.id])}
+              onChange={() => togglePage(item.id)}
+            />
+            {item.label}
+          </label>
+        ))}
+        <label className={`chip ${vid.featured ? "is-on" : ""}`}>
+          <input
+            type="checkbox"
+            checked={Boolean(vid.featured)}
+            onChange={() => updateItemStatus(vid.preview, { featured: !vid.featured })}
+          />
+          Featured
+        </label>
+      </fieldset>
+
+      {(vid.publishStatus || "active") === "active" &&
+        !Object.values(vid.pageVisibility || {}).some(Boolean) && (
+          <p className="queue-extras__route" role="note">
+            Nothing is ticked, but a published film with no page selected still appears on Home and Work.
+            To keep it hidden, choose “Draft (hidden)”.
+          </p>
+        )}
+
+      {vid.duration > 0 && (
+        <div className="queue-extras__poster">
+          <label htmlFor={`poster-${vid.preview}`}>
+            Poster frame <span className="mono">{(vid.posterTime ?? Math.min(vid.duration * 0.12, 4)).toFixed(1)}s</span>
+          </label>
+          <input
+            id={`poster-${vid.preview}`}
+            type="range"
+            min="0"
+            max={Math.max(0, vid.duration - 0.1)}
+            step="0.1"
+            value={vid.posterTime ?? Math.min(vid.duration * 0.12, 4)}
+            disabled={locked}
+            onChange={(e) => updateItemStatus(vid.preview, { posterTime: Number(e.target.value) })}
+            onPointerUp={(e) => choosePoster(Number(e.currentTarget.value))}
+            onKeyUp={(e) => choosePoster(Number(e.currentTarget.value))}
+          />
+        </div>
+      )}
+
+      <p className="queue-extras__route" data-route={viaVimeo ? "vimeo" : "direct"}>
+        {sizeMB.toFixed(1)} MB — uploads {viaVimeo ? "to Vimeo (resumable, in chunks)" : "directly to Publitio"}.
+      </p>
+
+      {vid.review?.length > 0 && (
+        <details className="queue-extras__review">
+          <summary>Before you publish ({vid.review.length})</summary>
+          <ul>
+            {vid.review.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
 
 /* ============================================================
    QUEUE CARD
@@ -65,11 +211,16 @@ const QueueCard = memo(
         </button>
       )}
 
-      <div className="queue-card__thumb">
+      <div
+        className="queue-card__thumb"
+        data-orientation={vid.orientation || "landscape"}
+        style={{ aspectRatio: getAspectCss({ width: vid.width, height: vid.height, resolution: vid.resolution, orientation: vid.orientation }) }}
+      >
         <img src={vid.thumbnail || videoPlaceholder} alt="" loading="lazy" />
         <div className="queue-card__thumb-meta">
           <span className="mono">{vid.duration}s</span>
           {vid.resolution && <span className="mono">{vid.resolution}</span>}
+          <span className="mono">{describeFormat({ orientation: vid.orientation, resolution: vid.resolution })}</span>
         </div>
 
         {!uploading && !multiSelectMode && (
@@ -185,6 +336,8 @@ const QueueCard = memo(
           </button>
         </div>
 
+        <QueueExtras vid={vid} updateItemStatus={updateItemStatus} uploading={uploading} />
+
         {vid.warning && (
           <div className="queue-card__warning">
             <AlertCircle size={12} />
@@ -295,7 +448,7 @@ export default function AdminUpload() {
     for (const file of list) {
       const fileName = file.name.replace(/\.[^/.]+$/, "");
 
-      const inQueue = videos.some((v) => v.title.toLowerCase() === fileName.toLowerCase());
+      const inQueue = videos.some((v) => (v.fileName || v.title).toLowerCase() === fileName.toLowerCase());
       if (inQueue) { alreadyInQueue++; continue; }
 
       const inLibrary = existingLibrary.find((vid) => vid.title.toLowerCase() === fileName.toLowerCase());
@@ -309,6 +462,7 @@ export default function AdminUpload() {
           extractMetadata(file).catch(() => ({ duration: 0, resolution: "N/A" })),
         ]);
 
+        const libEntry = libraryPrefill(findLibraryEntry(file.name));
         const durationMatch = existingLibrary.some((v) => v.duration === meta.duration && v.duration !== 0);
         if (durationMatch) duplicatesFound++;
 
@@ -317,12 +471,20 @@ export default function AdminUpload() {
           {
   file,
   preview,
+  fileName,
+  publishStatus: "active",
   title: fileName,
   category: "",
 
   duration: meta.duration || 0,
   resolution: meta.resolution || "N/A",
+  width: meta.width || 0,
+  height: meta.height || 0,
+  orientation: meta.orientation || "landscape",
   thumbnail: thumb,
+  client: "",
+  tags: [],
+  posterTime: undefined,
 
   description: "",
 
@@ -341,7 +503,7 @@ export default function AdminUpload() {
   pageVisibility: {
   home: false,
   services: false,
-  work: false,
+  work: true,
   about: false,
   insights: false,
   contact: false,
@@ -358,6 +520,18 @@ export default function AdminUpload() {
     inLibrary || durationMatch
       ? "Already exists in library"
       : null,
+  ...(libEntry
+    ? {
+        ...libEntry,
+        // The file itself is the authority on its shape; the library only suggests the rest.
+        orientation: meta.width && meta.height ? meta.orientation : libEntry.orientation || meta.orientation,
+        warning: libEntry.duplicateOf
+          ? `Duplicate of ${libEntry.duplicateOf} — do not publish both.`
+          : inLibrary || durationMatch
+            ? "Already exists in library"
+            : null,
+      }
+    : {}),
 },
         ]);
       } catch (err) {
@@ -371,6 +545,12 @@ export default function AdminUpload() {
 
   const handleUpload = async () => {
     const queue = isAnySelected ? selectedVideos : videos;
+    const held = queue.find((v) => v.duplicateOf);
+    if (held) {
+      setDuplicateWarning(`"${held.title}" is flagged as a duplicate of ${held.duplicateOf}. Remove it from the queue before publishing.`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     const incomplete = queue.filter((v) => !v.category);
 
     if (incomplete.length > 0) {
@@ -411,8 +591,15 @@ export default function AdminUpload() {
         {
   duration: vid.duration,
   resolution: vid.resolution,
+  width: vid.width,
+  height: vid.height,
+  orientation: vid.orientation,
   thumbnail: vid.thumbnail,
   description: vid.description,
+  client: vid.client,
+  tags: vid.tags,
+  accent: vid.accent,
+  libraryKey: vid.libraryKey,
 
   section: vid.websiteSection || "",
 
@@ -447,7 +634,7 @@ export default function AdminUpload() {
 
   featured: vid.featured,
   order: vid.order,
-  status: "active",
+  status: vid.publishStatus === "draft" ? "draft" : "active",
 }
         );
 
