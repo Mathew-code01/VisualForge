@@ -4,12 +4,13 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, RotateCcw, Search } from "lucide-react";
 
 import SmartVideo from "../components/SmartVideo";
+import PageHero from "../components/PageHero";
+import { getAspectCss, getOrientation } from "../utils/orientation.js";
 import Seo from "../components/Seo";
 import SpatialShowcase from "../components/motion/SpatialShowcase";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { filterProjects, formatDuration, sortProjects } from "../utils/media.js";
-import { heroContainer, heroItem } from "../utils/motion.js";
 
 import "../styles/pages/work.css";
 
@@ -20,15 +21,14 @@ function WorkCard({ project, index }) {
   const durationLabel = formatDuration(project.duration);
 
   return (
-    <article className="work-card">
+    <article className="work-card" data-orientation={getOrientation(project)}>
       <Link
         to={`/work/${project.id}`}
         className="work-card__link"
         aria-label={`Watch ${project.title || `Project ${number}`}`}
       >
-        <div className="work-card__media">
+        <div className="work-card__media" style={{ aspectRatio: getAspectCss(project) }}>
           <SmartVideo project={project} posterOnly className="work-card__poster" />
-          <div className="work-card__scrim" aria-hidden="true" />
 
           <span className="work-card__index mono">{number}</span>
           {durationLabel && (
@@ -67,6 +67,7 @@ export default function Work() {
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState("newest");
+  const [format, setFormat] = useState(searchParams.get("format") || "all");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const loadArchive = useCallback(async () => {
@@ -110,18 +111,39 @@ export default function Work() {
         category: safeActiveCategory,
         query: searchQuery,
         sort: sortOrder,
+        format,
       }),
-    [ordered, safeActiveCategory, searchQuery, sortOrder]
+    [ordered, safeActiveCategory, searchQuery, sortOrder, format]
   );
 
-  const displayedProjects = useMemo(
-    () => filteredProjects.slice(0, visibleCount),
-    [filteredProjects, visibleCount]
+  // Offer the format filter only when the archive actually contains both shapes.
+  const hasBothFormats = useMemo(() => {
+    const shapes = new Set(ordered.map((project) => (getOrientation(project) === "landscape" ? "landscape" : "vertical")));
+    return shapes.size > 1;
+  }, [ordered]);
+
+  const heroFilm = useMemo(
+    () => ordered.find((p) => p.thumbnail && getOrientation(p) === "landscape") || ordered[0] || null,
+    [ordered]
   );
+
+  // Widescreen films and vertical/square films sit in their own grids so each card keeps its true shape.
+  const groups = useMemo(() => {
+    const wide = [];
+    const tall = [];
+    filteredProjects.slice(0, visibleCount).forEach((project) => {
+      (getOrientation(project) === "landscape" ? wide : tall).push(project);
+    });
+    return [
+      { key: "landscape", label: "Widescreen", items: wide },
+      { key: "portrait", label: "Vertical", items: tall },
+    ].filter((group) => group.items.length > 0);
+  }, [filteredProjects, visibleCount]);
 
   const hasActiveFilters =
     safeActiveCategory !== "All" ||
     searchQuery.trim().length > 0 ||
+    format !== "all" ||
     sortOrder !== "newest";
 
   const handleCategoryChange = (category) => {
@@ -133,7 +155,17 @@ export default function Work() {
     setSearchParams(nextParams, { replace: true });
   };
 
+  const handleFormatChange = (next) => {
+    setFormat(next);
+    setVisibleCount(PAGE_SIZE);
+    const nextParams = new URLSearchParams(searchParams);
+    if (next === "all") nextParams.delete("format");
+    else nextParams.set("format", next);
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const resetFilters = () => {
+    setFormat("all");
     setActiveCategory("All");
     setSearchQuery("");
     setSortOrder("newest");
@@ -151,76 +183,37 @@ export default function Work() {
       {/* ============================================================
           1. HERO + 3D SPATIAL DECK (Dark)
       ============================================================ */}
-      <header className="work-hero" data-theme="dark">
-        <div className="work-hero__inner">
-          <motion.div
-            className="work-hero__copy"
-            variants={heroContainer}
-            initial="hidden"
-            animate="show"
-          >
-            <motion.p className="work-hero__eyebrow" variants={heroItem}>
-              <span aria-hidden="true" /> Selected archive
-            </motion.p>
-            <motion.h1 className="work-hero__title" variants={heroItem}>
-              Stories people <em>remember.</em>
-            </motion.h1>
-            <motion.p className="work-hero__text" variants={heroItem}>
-              Published video projects, campaign films, and short-form edits
-              shaped around narrative clarity and pacing.
-            </motion.p>
+      <PageHero
+        theme="dark"
+        kicker="Selected archive"
+        title={
+          <>
+            Stories people <em>remember.</em>
+          </>
+        }
+        lead="Published video projects, campaign films, and short-form edits shaped around narrative clarity and pacing."
+        film={heroFilm}
+        status={status}
+        filmLabel="Latest film"
+      >
+        <a href="#work-archive" className="btn btn-primary">
+          Browse All {ordered.length > 0 ? `${ordered.length} Films` : "Films"}{" "}
+          <ArrowRight size={15} aria-hidden="true" />
+        </a>
+        <Link to="/contact" className="btn btn-secondary">
+          Start a Project
+        </Link>
+      </PageHero>
 
-            <motion.div className="work-hero__actions" variants={heroItem}>
-              <a href="#work-archive" className="btn btn-primary">
-                Browse All {ordered.length > 0 ? `${ordered.length} Films` : "Films"}{" "}
-                <ArrowRight size={15} aria-hidden="true" />
-              </a>
-              <Link to="/contact" className="btn btn-secondary">
-                Start a Project
-              </Link>
-            </motion.div>
-          </motion.div>
-
-          {status === "ready" && ordered.length > 1 && (
-            <SpatialShowcase
-              projects={ordered.slice(0, 8)}
-              kicker="Interactive deck"
-              heading="Preview the archive in 3D."
-            />
-          )}
-
-          <div className="work-hero__meta">
-            <span className="mono">
-              {status === "loading"
-                ? "Loading archive…"
-                : `${String(ordered.length).padStart(2, "0")} published ${
-                    ordered.length === 1 ? "film" : "films"
-                  }`}
-            </span>
-            {categories.length > 1 && (
-              <div className="work-hero__quick-cats" aria-label="Quick category filters">
-                {categories.slice(1).map((category) => (
-                  <button
-                    key={category}
-                    type="button"
-                    className={`work-hero__cat-pill ${
-                      safeActiveCategory === category ? "is-active" : ""
-                    }`}
-                    onClick={() => {
-                      handleCategoryChange(category);
-                      document
-                        .getElementById("work-archive")
-                        ?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                  >
-                    {category}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      {status === "ready" && ordered.length > 1 && (
+        <section className="work-deck" data-theme="dark" aria-label="Interactive film deck">
+          <SpatialShowcase
+            projects={ordered.slice(0, 8)}
+            kicker="Interactive deck"
+            heading="Preview the archive in 3D."
+          />
+        </section>
+      )}
 
       {/* ============================================================
           2. ARCHIVE DISCOVERY GRID (Light)
@@ -262,6 +255,26 @@ export default function Work() {
                   onClick={() => handleCategoryChange(category)}
                 >
                   {category}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {hasBothFormats && (
+            <div className="work-filters work-filters--format" role="group" aria-label="Filter by format">
+              {[
+                ["all", "All formats"],
+                ["landscape", "Widescreen"],
+                ["portrait", "Vertical"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`work-filter-btn ${format === value ? "is-active" : ""}`}
+                  aria-pressed={format === value}
+                  onClick={() => handleFormatChange(value)}
+                >
+                  {label}
                 </button>
               ))}
             </div>
@@ -361,22 +374,31 @@ export default function Work() {
           </div>
         )}
 
-        {status === "ready" && displayedProjects.length > 0 && (
+        {status === "ready" && groups.length > 0 && (
           <>
-            <div className="work-grid">
-              {displayedProjects.map((project, index) => (
-                <WorkCard key={project.id} project={project} index={index} />
-              ))}
-            </div>
+            {groups.map((group) => (
+              <div className="work-group" key={group.key}>
+                {groups.length > 1 && (
+                  <h3 className="work-group__label mono">
+                    {group.label} <span>{String(group.items.length).padStart(2, "0")}</span>
+                  </h3>
+                )}
+                <div className={`work-grid work-grid--${group.key}`}>
+                  {group.items.map((project) => (
+                    <WorkCard key={project.id} project={project} index={filteredProjects.indexOf(project)} />
+                  ))}
+                </div>
+              </div>
+            ))}
 
-            {filteredProjects.length > displayedProjects.length && (
+            {filteredProjects.length > visibleCount && (
               <div className="work-load-more">
                 <button
                   type="button"
                   className="btn btn-secondary"
                   onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
                 >
-                  Load more films ({filteredProjects.length - displayedProjects.length} remaining)
+                  Load more films ({filteredProjects.length - visibleCount} remaining)
                 </button>
               </div>
             )}

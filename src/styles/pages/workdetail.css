@@ -487,3 +487,57 @@
   .wd-next__card:hover .wd-next__poster :is(img, .wd-poster-fallback),
   .wd-related__card:hover .wd-related__thumb :is(img, .wd-poster-fallback) { transform: none; }
 }
+
+/* ── Project colour + film shape ──────────────────────────────────────── */
+.wd { --project-accent: var(--brand-blue-bright); }
+.wd-eyebrow { color: var(--project-accent); }
+.wd-tag { border-color: color-mix(in srgb, var(--project-accent) 55%, transparent); }
+.wd-theatre {
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 0%, color-mix(in srgb, var(--project-accent) 22%, transparent), transparent 70%),
+    var(--ink-canvas);
+}
+.wd-next__card:hover, .wd-next__prev:hover { border-color: var(--project-accent); }
+.wd-stage { display: block; }
+
+/* Vertical films: the film and its story sit side by side. */
+.wd-theatre[data-orientation="portrait"] .wd-stage,
+.wd-theatre[data-orientation="square"] .wd-stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: start;
+}
+.wd-theatre[data-orientation="portrait"] .wd-screen {
+  width: min(100%, calc((100svh - var(--header-height) - 140px) * 9 / 16));
+  min-width: min(100%, 260px);
+  margin-inline: 0;
+}
+.wd-theatre[data-orientation="square"] .wd-screen {
+  width: min(100%, calc(100svh - var(--header-height) - 140px));
+  margin-inline: 0;
+}
+.wd-theatre[data-orientation="portrait"] .wd-slate,
+.wd-theatre[data-orientation="square"] .wd-slate { grid-template-columns: minmax(0, 1fr); margin-top: 0; gap: 32px; }
+.wd-theatre[data-orientation="portrait"] .wd-specs,
+.wd-theatre[data-orientation="square"] .wd-specs { padding-left: 0; border-left: 0; border-top: 1px solid rgba(255,255,255,.12); padding-top: 22px; }
+@media (max-width: 900px) {
+  .wd-theatre[data-orientation="portrait"] .wd-stage,
+  .wd-theatre[data-orientation="square"] .wd-stage { grid-template-columns: minmax(0, 1fr); }
+  .wd-theatre[data-orientation="portrait"] .wd-screen { width: min(100%, 420px); margin-inline: auto; }
+  .wd-theatre[data-orientation="portrait"] .wd-slate { margin-top: 28px; }
+}
+
+.wd-theatre[data-orientation="portrait"] .wd-stage {
+  grid-template-columns: minmax(240px, calc((100svh - var(--header-height) - 140px) * 9 / 16)) minmax(0, 1fr);
+}
+.wd-theatre[data-orientation="portrait"] .wd-screen { width: 100%; min-width: 0; }
+.wd-theatre[data-orientation="square"] .wd-stage {
+  grid-template-columns: minmax(260px, calc(100svh - var(--header-height) - 140px)) minmax(0, 1fr);
+}
+.wd-theatre[data-orientation="square"] .wd-screen { width: 100%; }
+@media (max-width: 900px) {
+  .wd-theatre[data-orientation="portrait"] .wd-stage,
+  .wd-theatre[data-orientation="square"] .wd-stage { grid-template-columns: minmax(0, 1fr); }
+  .wd-theatre[data-orientation="portrait"] .wd-screen { width: min(100%, 420px); }
+}

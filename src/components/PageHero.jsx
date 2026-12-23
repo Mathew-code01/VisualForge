@@ -30,7 +30,7 @@ export default function PageHero({
         >
           {kicker && (
             <motion.p
-              className={`editorial-eyebrow ${theme === "light" ? "editorial-eyebrow--light" : ""}`}
+              className="ph__eyebrow"
               variants={heroItem}
             >
               <span aria-hidden="true" /> {kicker}

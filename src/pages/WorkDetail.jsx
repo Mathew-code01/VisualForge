@@ -17,6 +17,7 @@ import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { db } from "../firebase/config.js";
 import useSiteContent from "../hooks/useSiteContent.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
+import { describeFormat, getOrientation } from "../utils/orientation.js";
 import {
   getArchivePosition,
   getRelatedProjects,
@@ -241,11 +242,15 @@ export default function WorkDetail() {
     ["Client", clientName],
     ["Year", work.year],
     ["Resolution", work.resolution],
+    ["Format", describeFormat(work)],
     ["Duration", durationLabel],
   ].filter(([, value]) => Boolean(value));
 
   return (
-    <div className="wd">
+    <div
+      className="wd"
+      style={/^#[0-9a-f]{6}$/i.test(work.accent || "") ? { "--project-accent": work.accent } : undefined}
+    >
       <Seo
         title={`${work.title || "Project"} — Big Day`}
         description={
@@ -259,7 +264,7 @@ export default function WorkDetail() {
       />
 
       {/* ── Theatre ─────────────────────────────────────────────── */}
-      <section className="wd-theatre" data-theme="dark" aria-label="Film viewer">
+      <section className="wd-theatre" data-theme="dark" data-orientation={getOrientation(work)} aria-label="Film viewer">
         {work.thumbnail && (
           <img
             className="wd-theatre__ambient"
@@ -283,6 +288,7 @@ export default function WorkDetail() {
             )}
           </nav>
 
+          <div className="wd-stage">
           <div className="wd-screen">
             <FilmPlayer work={work} />
           </div>
@@ -359,6 +365,7 @@ export default function WorkDetail() {
                 </dl>
               </aside>
             )}
+          </div>
           </div>
         </div>
       </section>

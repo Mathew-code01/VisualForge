@@ -4,6 +4,7 @@ import { useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Film } from "lucide-react";
 import SmartVideo from "../SmartVideo";
 import { formatDuration } from "../../utils/media";
+import { getAspectCss, getOrientation } from "../../utils/orientation";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -107,7 +108,7 @@ export default function FilmStrip({ projects, label = "Film archive reel" }) {
             const duration = formatDuration(project.duration);
             const live = !reduce && activeId === project.id;
             return (
-              <li className="reel__item" key={project.id} data-id={project.id}>
+              <li className="reel__item" key={project.id} data-id={project.id} data-orientation={getOrientation(project)}>
                 <Link
                   to={`/work/${project.id}`}
                   className="reel__card"
@@ -116,7 +117,7 @@ export default function FilmStrip({ projects, label = "Film archive reel" }) {
                   onFocus={() => setActiveId(project.id)}
                   onBlur={() => setActiveId(null)}
                 >
-                  <div className="reel__frame">
+                  <div className="reel__frame" style={{ aspectRatio: getAspectCss(project) }}>
                     {project.thumbnail ? (
                       <img
                         className="reel__poster"

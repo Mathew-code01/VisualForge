@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 
 import Seo from "../components/Seo";
-import SmartVideo from "../components/SmartVideo";
+import PageHero from "../components/PageHero";
+import useSiteContent from "../hooks/useSiteContent.js";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import useMediaPlacements, { resolvePlacedVideo } from "../hooks/useMediaPlacements.js";
@@ -19,7 +20,6 @@ import {
   submitContactEnquiry,
   validateContactForm,
 } from "../services/contactService.js";
-import { heroContainer, heroItem } from "../utils/motion.js";
 
 import "../styles/pages/contact.css";
 
@@ -94,6 +94,8 @@ export default function Contact() {
   const initialService = searchParams.get("service") || "";
   const initialProject = searchParams.get("project") || "";
   const placements = useMediaPlacements();
+  const content = useSiteContent();
+  const contactEmail = content?.contact?.email || "hello@bigday.com";
   const [videos, setVideos] = useState([]);
 
   useEffect(() => {
@@ -227,7 +229,7 @@ export default function Contact() {
     setSubmitState({ status: "idle", message: "" });
   };
 
-  const mailtoHref = buildMailtoFallback(form);
+  const mailtoHref = buildMailtoFallback(form, contactEmail);
 
   return (
     <div className="contact-page">
@@ -239,45 +241,25 @@ export default function Contact() {
       {/* ============================================================
           1. HERO (Dark)
       ============================================================ */}
-      <header className="contact-hero" data-theme="dark">
-        <div className="contact-hero__media" aria-hidden="true">
-          {contactFilm ? (
-            <SmartVideo project={contactFilm} threshold={0.08} rootMargin="120px" />
-          ) : null}
-        </div>
-        <div className="contact-hero__inner">
-          <motion.div
-            variants={heroContainer}
-            initial="hidden"
-            animate="show"
-            className="contact-hero__copy"
-          >
-            <motion.p className="contact-eyebrow" variants={heroItem}>
-              <span aria-hidden="true" /> Start a conversation
-            </motion.p>
-            <motion.h1 variants={heroItem}>
-              Let&apos;s find the
-              <br />
-              <em>right cut.</em>
-            </motion.h1>
-            <motion.div className="contact-hero__bottom" variants={heroItem}>
-              <p>
-                Tell us about your film, footage, timeline, and intended
-                deliverables. We&apos;ll respond with clear next steps.
-              </p>
-              <span className="contact-index mono">CONTACT / BRIEF</span>
-            </motion.div>
-          </motion.div>
-
-          <div className="contact-hero__meta">
-            <a href="mailto:hello@bigday.com" className="contact-direct-link">
-              <Mail size={15} aria-hidden="true" />
-              <span>hello@bigday.com</span>
-            </a>
-            <span className="mono">Remote &amp; studio collaboration</span>
-          </div>
-        </div>
-      </header>
+      <PageHero
+        theme="dark"
+        kicker="Start a conversation"
+        title={
+          <>
+            Let&apos;s find the <em>right cut.</em>
+          </>
+        }
+        lead="Tell us about your film, footage, timeline, and intended deliverables. We'll respond with clear next steps."
+        index="CONTACT / BRIEF"
+        film={contactFilm}
+        status={videos.length ? "ready" : "loading"}
+        filmLabel="Recent work"
+      >
+        <a href={`mailto:${contactEmail}`} className="btn btn-secondary">
+          <Mail size={15} aria-hidden="true" />
+          {contactEmail}
+        </a>
+      </PageHero>
 
       {/* ============================================================
           2. PROJECT SCOPE SELECTOR + FORM (Light)
@@ -535,7 +517,7 @@ export default function Contact() {
                     <p>{submitState.message}</p>
                     <a className="btn btn-secondary" href={mailtoHref}>
                       <Mail size={15} aria-hidden="true" />
-                      Open prefilled email to hello@bigday.com
+                      Open prefilled email to {contactEmail}
                     </a>
                   </div>
                 )}
@@ -553,7 +535,7 @@ export default function Contact() {
                   </button>
                   <span className="contact-form__note">
                     Or email{" "}
-                    <a href="mailto:hello@bigday.com">hello@bigday.com</a>{" "}
+                    <a href={`mailto:${contactEmail}`}>{contactEmail}</a>{" "}
                     directly.
                   </span>
                 </div>

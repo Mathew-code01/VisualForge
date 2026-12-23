@@ -26,7 +26,7 @@ export function validateContactForm(values) {
   return errors;
 }
 
-export function buildMailtoFallback(form) {
+export function buildMailtoFallback(form, to = "hello@bigday.com") {
   const subject = `Project enquiry — ${form.projectType || "New film"}`;
   const body = [
     `Name: ${form.name}`,
@@ -42,7 +42,7 @@ export function buildMailtoFallback(form) {
     .filter((line) => line !== null)
     .join("\n");
 
-  return `mailto:hello@bigday.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export async function submitContactEnquiry(payload) {

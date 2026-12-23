@@ -76,7 +76,7 @@ function LayerArt({ kind }) {
   );
 }
 
-function Plane({ index, count, spread, isActive, dimmed, kind, label, poster }) {
+function Plane({ index, count, spread, isActive, dimmed, kind, label, poster, posterPortrait }) {
   const z = useTransform(spread, (v) => (index - (count - 1) / 2) * 118 * v);
   const isBase = index === 0;
 
@@ -92,7 +92,7 @@ function Plane({ index, count, spread, isActive, dimmed, kind, label, poster }) 
       >
         {isBase ? (
           poster ? (
-            <img src={poster} alt="" loading="lazy" decoding="async" />
+            <img src={poster} alt="" loading="lazy" decoding="async" className={posterPortrait ? "is-portrait" : ""} />
           ) : (
             <span className="ls-plane__blank" />
           )
@@ -114,7 +114,7 @@ function Plane({ index, count, spread, isActive, dimmed, kind, label, poster }) 
  * each service in turn, then reassembles. Pure CSS 3D + scroll progress: no
  * WebGL cost, and every word on screen is real, readable DOM text.
  */
-export default function LayerScene({ kicker, title, emphasis, description, services, poster }) {
+export default function LayerScene({ kicker, title, emphasis, description, services, poster, posterPortrait = false }) {
   const sectionRef = useRef(null);
   const reduce = useReducedMotion();
   const wide = useWide();
@@ -190,6 +190,7 @@ export default function LayerScene({ kicker, title, emphasis, description, servi
                 kind={KINDS[(i - 1 + KINDS.length) % KINDS.length]}
                 label={i > 0 ? `${pad(i)} · ${list[i - 1]?.name || ""}` : ""}
                 poster={poster}
+                posterPortrait={posterPortrait}
                 isActive={activeIndex === i - 1 && i > 0}
                 dimmed={activeIndex >= 0 && i > 0 && activeIndex !== i - 1}
               />

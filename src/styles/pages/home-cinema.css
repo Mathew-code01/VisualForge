@@ -336,3 +336,25 @@ li.is-active .ls__summary,
   .reel__card:hover .reel__frame,
   .fan__card:hover { transform: none; }
 }
+
+/* ── Orientation-aware frames ─────────────────────────────────────────── */
+.reel__list { align-items: flex-start; }
+.reel__item[data-orientation="portrait"] { width: clamp(170px, 15vw, 250px); }
+.reel__item[data-orientation="portrait"]:nth-child(even) { margin-top: 0; }
+.reel__item[data-orientation="landscape"]:nth-child(even) { margin-top: 32px; }
+.reel__frame { aspect-ratio: auto; }
+.ls-plane__face--base img.is-portrait { object-fit: contain; background: #05070d; }
+.fan__card[data-orientation="portrait"] { width: clamp(110px, 14vw, 200px); aspect-ratio: 9 / 16; }
+.fan__card { aspect-ratio: auto; align-self: center; }
+.home-film__image { aspect-ratio: auto; }
+.home-film[data-orientation="portrait"] .home-film__image { width: min(100%, 300px); margin-inline: auto; }
+.home-film[data-orientation="portrait"] .home-film__caption { max-width: 300px; margin-inline: auto; }
+.vf-spatial__card[data-orientation="portrait"] {
+  inset: 0 auto 0 50%; width: auto; height: 100%; aspect-ratio: 9 / 16; translate: -50% 0;
+}
+.vf-spatial__card[data-orientation="portrait"] .vf-spatial__media img { object-fit: cover; }
+@media (max-width: 680px) { .reel__item[data-orientation="portrait"] { width: min(46vw, 200px); } }
+
+.fan__cap { opacity: 0; transition: opacity 0.3s ease; }
+.fan__card:hover .fan__cap, .fan__card:focus-visible .fan__cap { opacity: 1; }
+@media (hover: none) { .fan__cap { opacity: 1; } }

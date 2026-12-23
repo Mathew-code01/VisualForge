@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
+import { getAspectCss } from "../../utils/orientation.js";
 import {
   buildVimeoEmbedUrl,
   getMediaPlatform,
@@ -39,7 +40,7 @@ export default function FilmPlayer({ work }) {
 
   if (!hasSource || hasError) {
     return (
-      <div className="wd-player wd-player--unavailable">
+      <div className="wd-player wd-player--unavailable" style={{ aspectRatio: getAspectCss(work) }}>
         {poster}
         <div className="wd-player__notice" role={hasError ? "alert" : "status"}>
           <p>
@@ -63,7 +64,7 @@ export default function FilmPlayer({ work }) {
   }
 
   return (
-    <div className={`wd-player ${isReady ? "is-ready" : "is-loading"}`}>
+    <div className={`wd-player ${isReady ? "is-ready" : "is-loading"}`} style={{ aspectRatio: getAspectCss(work) }}>
       {platform === "vimeo" ? (
         <iframe
           key={vimeoId}

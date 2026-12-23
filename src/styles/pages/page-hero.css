@@ -59,3 +59,12 @@
 @media (max-width: 960px) {
   .ph__grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
 }
+
+.ph__eyebrow {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0;
+  font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: var(--tracking-wider);
+  text-transform: uppercase; color: var(--paper-text-muted);
+}
+.ph__eyebrow span { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-blue-bright); }
+.ph--light .ph__eyebrow { color: var(--ink-text-muted); }
+.ph--light .ph__eyebrow span { background: var(--brand-blue); }

@@ -10,6 +10,7 @@ import {
 import { ArrowUpRight } from "lucide-react";
 import SmartVideo from "../SmartVideo";
 import { formatDuration } from "../../utils/media";
+import { getAspectCss, getOrientation } from "../../utils/orientation";
 import "../../styles/components/hero-screen.css";
 
 const Marks = () => (
@@ -68,36 +69,41 @@ export default function HeroScreen({ hero, status, label = "Now screening" }) {
       )}
 
       <motion.div className="hs__stage" style={reduce ? undefined : { rotateX, rotateY }}>
-        {hero ? (
-          <Link
-            to={`/work/${hero.id}`}
-            className="hs__screen"
-            aria-label={`Watch ${hero.title || "featured film"}`}
-          >
-            <SmartVideo project={hero} className="hs__video" threshold={0.2} />
-            <Marks />
-            <span className="hs__badge mono">{label}</span>
-            <span className="hs__caption">
-              <span className="hs__caption-text">
-                <strong>{hero.title || "Untitled film"}</strong>
-                {meta && <span>{meta}</span>}
+        <div
+          className="hs__frame"
+          data-orientation={hero ? getOrientation(hero) : "landscape"}
+        >
+          <Marks />
+          <span className="hs__badge mono">{hero ? label : "Big Day"}</span>
+          {hero ? (
+            <Link
+              to={`/work/${hero.id}`}
+              className="hs__screen"
+              style={{ aspectRatio: getAspectCss(hero) }}
+              aria-label={`Watch ${hero.title || "featured film"}`}
+            >
+              <SmartVideo project={hero} className="hs__video" threshold={0.2} />
+              <span className="hs__caption">
+                <span className="hs__caption-text">
+                  <strong>{hero.title || "Untitled film"}</strong>
+                  {meta && <span>{meta}</span>}
+                </span>
+                <ArrowUpRight size={18} aria-hidden="true" />
               </span>
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </span>
-          </Link>
-        ) : (
-          <div className="hs__screen hs__screen--empty" role="status">
-            <Marks />
-            <span className="hs__wordmark">Big Day</span>
-            <span className="hs__empty-note mono">
-              {status === "loading"
-                ? "Loading the reel…"
-                : status === "error"
-                  ? "The film archive is temporarily unavailable."
-                  : "Published films will appear here."}
-            </span>
-          </div>
-        )}
+            </Link>
+          ) : (
+            <div className="hs__screen hs__screen--empty" role="status">
+              <span className="hs__wordmark">Big Day</span>
+              <span className="hs__empty-note mono">
+                {status === "loading"
+                  ? "Loading the reel…"
+                  : status === "error"
+                    ? "The film archive is temporarily unavailable."
+                    : "Published films will appear here."}
+              </span>
+            </div>
+          )}
+        </div>
       </motion.div>
     </div>
   );

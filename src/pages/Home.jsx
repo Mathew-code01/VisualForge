@@ -27,15 +27,18 @@ import HeroScreen from "../components/home/HeroScreen";
 import LayerScene from "../components/home/LayerScene";
 import ProcessTimeline from "../components/home/ProcessTimeline";
 import ClosingFan from "../components/home/ClosingFan";
+import { getAspectCss, getOrientation } from "../utils/orientation";
 import "../styles/pages/home-cinema.css";
 import "../styles/pages/homeExperience.css";
 
 function ProjectPoster({ project, index }) {
+  const orientation = getOrientation(project);
   const durationLabel = formatDuration(project.duration);
 
   return (
     <motion.article
       className={`home-film home-film--${index + 1}`}
+      data-orientation={orientation}
       variants={staggerItem}
     >
       <Link
@@ -43,7 +46,7 @@ function ProjectPoster({ project, index }) {
         className="home-film__link"
         aria-label={`View ${project.title || "film"}`}
       >
-        <div className="home-film__image">
+        <div className="home-film__image" style={{ aspectRatio: getAspectCss(project) }}>
           {project.thumbnail ? (
             <img src={project.thumbnail} alt="" loading="lazy" decoding="async" />
           ) : (
@@ -104,6 +107,12 @@ export default function Home() {
   );
   const spatialProjects = useMemo(() => projects.slice(0, 7), [projects]);
   const reelProjects = useMemo(() => projects.slice(0, 11), [projects]);
+
+  // The layers scene needs a widescreen frame as its base; prefer one, fall back to anything with a poster.
+  const basePoster = useMemo(() => {
+    const pool = [...selected, ...(hero ? [hero] : []), ...projects].filter((p) => p?.thumbnail);
+    return pool.find((p) => getOrientation(p) === "landscape") || pool[0] || null;
+  }, [selected, hero, projects]);
 
   return (
     <div className="home-experience">
@@ -278,7 +287,8 @@ export default function Home() {
         emphasis={content.home.servicesEmphasis}
         description={content.home.servicesDescription}
         services={content.services}
-        poster={(selected[0] || hero || projects[0])?.thumbnail || ""}
+        poster={(basePoster?.thumbnail) || ""}
+        posterPortrait={basePoster ? getOrientation(basePoster) !== "landscape" : false}
       />
 
       {/* ============================================================

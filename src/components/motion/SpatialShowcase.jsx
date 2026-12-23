@@ -10,6 +10,7 @@ import {
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDuration } from "../../utils/media.js";
 import SmartVideo from "../SmartVideo";
+import { getOrientation } from "../../utils/orientation";
 import "../../styles/components/motion.css";
 
 /**
@@ -158,6 +159,7 @@ export default function SpatialShowcase({
               <motion.div
                 key={project.id}
                 className={`vf-spatial__card ${isCenter ? "is-active" : ""}`}
+                data-orientation={getOrientation(project)}
                 initial={false}
                 animate={transformStyle}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.72, ease: [0.18, 0.82, 0.22, 1] }}
