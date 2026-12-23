@@ -3,6 +3,8 @@
  * project detail playback, and the admin library.
  */
 
+import { getOrientation } from "./orientation.js";
+
 export function extractVimeoId(urlOrId) {
   if (!urlOrId) return "";
   const raw = String(urlOrId).trim();
@@ -85,13 +87,14 @@ export function sortProjects(projects, sortOrder = "newest") {
   return list.sort((a, b) => getProjectTimestamp(b) - getProjectTimestamp(a));
 }
 
-export function filterProjects(projects, { category = "All", query = "", sort = "newest" } = {}) {
+export function filterProjects(projects, { category = "All", query = "", sort = "newest", format = "all" } = {}) {
   const list = Array.isArray(projects) ? projects : [];
   const normalizedQuery = String(query || "").trim().toLocaleLowerCase();
 
   const matching = list.filter((project) => {
     const matchesCategory = category === "All" || project?.category === category;
     if (!matchesCategory) return false;
+    if (format !== "all" && getOrientation(project) !== format) return false;
     if (!normalizedQuery) return true;
 
     const tags = Array.isArray(project?.tags) ? project.tags.join(" ") : "";

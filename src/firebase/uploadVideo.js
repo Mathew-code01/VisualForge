@@ -1,5 +1,7 @@
 import { auth, db } from "./config.js";
 import { apiUrl } from "../config/api.js";
+import { tusUpload } from "../utils/tusUpload.js";
+import { generateThumbnail } from "../utils/processVideo.js";
 
 import {
   collection,
@@ -39,6 +41,13 @@ export async function saveMetadataOnly(videoMetadata) {
     size: videoMetadata.size || 0,
     duration: videoMetadata.duration || 0,
     resolution: videoMetadata.resolution || "",
+    width: Number(videoMetadata.width) || 0,
+    height: Number(videoMetadata.height) || 0,
+    orientation: ["landscape", "portrait", "square"].includes(videoMetadata.orientation)
+      ? videoMetadata.orientation
+      : "landscape",
+    accent: /^#[0-9a-f]{6}$/i.test(videoMetadata.accent || "") ? videoMetadata.accent : "",
+    libraryKey: typeof videoMetadata.libraryKey === "string" ? videoMetadata.libraryKey : "",
     thumbnail: videoMetadata.thumbnail || null,
 
     platform: videoMetadata.platform,
@@ -130,7 +139,14 @@ export async function uploadVideo(
       size: +sizeMB.toFixed(2),
       duration: metadata.duration || 0,
       resolution: metadata.resolution || "",
+      width: Number(metadata.width) || 0,
+      height: Number(metadata.height) || 0,
+      orientation: ["landscape", "portrait", "square"].includes(metadata.orientation)
+        ? metadata.orientation
+        : "landscape",
       thumbnail,
+      accent: /^#[0-9a-f]{6}$/i.test(metadata.accent || "") ? metadata.accent : "",
+      libraryKey: typeof metadata.libraryKey === "string" ? metadata.libraryKey : "",
       platform: uploadResult.platform,
       url: uploadResult.url,
       resourceId: uploadResult.resourceId,
@@ -228,7 +244,7 @@ async function uploadToVimeo(file, title, onProgress) {
     throw new Error(session.error || "Vimeo failed to create upload session");
   }
 
-  await uploadTusChunk(session.uploadUrl, file, onProgress);
+  await tusUpload({ uploadUrl: session.uploadUrl, file, onProgress });
 
   return {
     platform: "vimeo",
@@ -263,55 +279,6 @@ export async function updateVideoMetadata(docId, updates) {
   });
 
   return { success: true };
-}
-
-function uploadTusChunk(uploadUrl, file, onProgress) {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PATCH", uploadUrl, true);
-    xhr.setRequestHeader("Content-Type", "application/offset+octet-stream");
-    xhr.setRequestHeader("Tus-Resumable", "1.0.0");
-    xhr.setRequestHeader("Upload-Offset", "0");
-
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) {
-        onProgress(Number(((e.loaded / e.total) * 100).toFixed(2)));
-      }
-    };
-
-    xhr.onload = () => {
-      if (xhr.status === 204) resolve(true);
-      else reject(new Error(`TUS upload failed: ${xhr.status}`));
-    };
-
-    xhr.onerror = () => reject(new Error("TUS network error"));
-    xhr.send(file);
-  });
-}
-
-function generateThumbnail(file) {
-  return new Promise((resolve) => {
-    const video = document.createElement("video");
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-
-    const objectUrl = URL.createObjectURL(file);
-    video.src = objectUrl;
-    video.currentTime = 0.1;
-
-    video.onloadeddata = () => {
-      canvas.width = 320;
-      canvas.height = 180;
-      ctx?.drawImage(video, 0, 0, 320, 180);
-      resolve(canvas.toDataURL("image/jpeg", 0.85));
-      URL.revokeObjectURL(objectUrl);
-    };
-
-    video.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(null);
-    };
-  });
 }
 
 export async function getVideos() {
