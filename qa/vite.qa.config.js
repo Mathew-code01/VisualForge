@@ -10,7 +10,7 @@ export default mergeConfig(
   defineConfig({
     root: path.resolve(here, ".."),
     publicDir: path.resolve(here, "public"),
-    resolve: { alias: { "firebase/firestore": path.resolve(here, "firestore-stub.js") } },
+    resolve: { alias: { "firebase/firestore": path.resolve(here, "firestore-stub.js"), "firebase/auth": path.resolve(here, "auth-stub.js") } },
     define: {
       "import.meta.env.VITE_FIREBASE_API_KEY": JSON.stringify("qa-placeholder-key"),
       "import.meta.env.VITE_FIREBASE_AUTH_DOMAIN": JSON.stringify("qa.invalid"),

@@ -53,3 +53,17 @@ A headless browser became available in the second session, so pages were screens
 4. Dead code removal (~55 unreferenced components, `App.jsx`) and old `cinema-hero` CSS.
 5. Self-hosting Poppins (currently Google Fonts), `index.html` positioning copy, lockfile registry URLs, email-domain confirmation.
 6. Real-device performance pass for the layers scene and hero tilt.
+
+
+## Third session — media, portrait support, admin publishing
+
+- Orientation model (`utils/orientation.js`): every film frame (hero, reel, Selected grid, deck, Work, Work Detail, Contact) now uses the film's true shape; 8 of the 13 delivered films are 1080×1920.
+- Upload pipeline: posters are real-shape JPEGs from a chosen frame (were 160×90 PNGs squashed to 16:9 from frame 0); Vimeo uploads are chunked and resumable (were one request); retry path persists the new fields.
+- Admin upload: library prefill from filename (`data/projectLibrary.js`), client, format, Publishing (Published/Draft), explicit "Show on" (Work ticked by default), poster-frame slider, route hint, pre-publish checklist, duplicate hold.
+- Work archive: PageHero, format filter, Widescreen / Vertical grids. Work Detail: vertical films get a side-by-side theatre; per-project accent colour.
+- Contact: PageHero, emails from admin content (not hard-coded).
+- `scripts/preview-visualforge.ps1` + dev-only build badge.
+- Fixed a stylesheet with an unclosed `@media` that silently dropped rules; `tests/css.test.js` guards all stylesheets.
+
+### Still not done
+Services per-service visual identities; About/Insights redesign beyond the shared hero; footer/header redesign; admin visual redesign and a section-manager (create/reorder sections) — only the upload workflow was reworked; editing orientation/accent in Admin → Videos; SVG logo swap (SVGs are uncropped artboards); OG image text still reads Strategy/Design/Communication/Storytelling; real-service upload verification; real-device performance.

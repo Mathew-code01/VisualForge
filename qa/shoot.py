@@ -4,6 +4,7 @@ usage: python3 qa/shoot.py <scenario> <label> <width>x<height> <route[,route...]
 import json, sys, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from common import placements
 
 PORT = 5299
 scenario, label, size, routes = sys.argv[1:5]
@@ -13,14 +14,7 @@ w, h = map(int, size.split("x"))
 out = Path("/tmp/shots"); out.mkdir(exist_ok=True)
 
 # placements mirror qa/fixtures.js
-PLACEMENTS = {
- "homeHero": {"videoId": "fx-03", "enabled": True},
- "homeShowcase": {"videoIds": ["fx-01","fx-04","fx-06","fx-08"], "enabled": True},
- "homeSecondary": {"videoId": "", "enabled": True},
- "servicesHero": {"videoId": "fx-05", "enabled": True},
- "aboutFeature": {"videoId": "fx-02", "enabled": True},
- "contactFeature": {"videoId": "fx-07", "enabled": True},
-}
+PLACEMENTS = placements()
 EMPTY = {k: ({"videoIds": [], "enabled": True} if k == "homeShowcase" else {"videoId": "", "enabled": True}) for k in PLACEMENTS}
 
 with sync_playwright() as p:

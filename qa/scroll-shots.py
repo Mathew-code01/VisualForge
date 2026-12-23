@@ -2,11 +2,10 @@
 usage: python3 qa/scroll-shots.py <scenario> <label> <WxH> <css-selector> <p1,p2,...> [--reduced]"""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import placements
 scenario, label, size, sel, ps = sys.argv[1:6]
 w, h = map(int, size.split("x")); reduced = "--reduced" in sys.argv
-P = {"homeHero": {"videoId": "fx-03", "enabled": True}, "homeShowcase": {"videoIds": ["fx-01","fx-04","fx-06","fx-08"], "enabled": True},
-     "homeSecondary": {"videoId": "", "enabled": True}, "servicesHero": {"videoId": "fx-05", "enabled": True},
-     "aboutFeature": {"videoId": "fx-02", "enabled": True}, "contactFeature": {"videoId": "fx-07", "enabled": True}}
+P = placements()
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce" if reduced else "no-preference", has_touch=w < 700, is_mobile=w < 700)

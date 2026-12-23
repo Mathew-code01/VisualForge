@@ -1,9 +1,10 @@
 // QA-only replacement for "firebase/firestore" (aliased in vite.qa.config.js).
-import { FIXTURE_VIDEOS, HIDDEN_VIDEO } from "./fixtures.js";
+import { FIXTURE_VIDEOS, HIDDEN_VIDEO } from "./fixtures-entry.js";
 
 const scenario = () => globalThis.__QA_SCENARIO__ || "full";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const all = () => (scenario() === "empty" ? [] : [...FIXTURE_VIDEOS, HIDDEN_VIDEO]);
+const added = [];
+const all = () => (scenario() === "empty" ? [] : [...added, ...FIXTURE_VIDEOS, ...(HIDDEN_VIDEO ? [HIDDEN_VIDEO] : [])]);
 const snap = (v) => ({ id: v.id, data: () => Object.fromEntries(Object.entries(v).filter(([k]) => k !== "id")), exists: () => true });
 
 export const initializeFirestore = () => ({ __stub: true });
@@ -15,7 +16,14 @@ export const where = () => ({});
 export const limit = () => ({});
 export const doc = (_db, col, id) => ({ __doc: true, col, id });
 export const serverTimestamp = () => ({ seconds: Date.now() / 1000 });
-export const addDoc = async () => ({ id: "fx-new" });
+export const addDoc = async (_col, data) => {
+  // Records writes so QA can assert exactly what the admin would save, and shows the new film publicly in-session.
+  const id = `qa-new-${added.length + 1}`;
+  const doc = { ...data, id, createdAt: { seconds: Date.now() / 1000 } };
+  added.unshift(doc);
+  (globalThis.__QA_WRITES__ = globalThis.__QA_WRITES__ || []).push(doc);
+  return { id };
+};
 export const setDoc = async () => {};
 export const updateDoc = async () => {};
 export const deleteDoc = async () => {};
