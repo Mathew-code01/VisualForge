@@ -12,6 +12,19 @@ import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
 import ProtectedRouteWrapper from "./components/ProtectedRouteWrapper";
 
+// Dev-server only: shows which branch/commit this page is running, so a stale
+// preview (wrong branch, old build, cached bundle) is obvious at a glance.
+if (import.meta.env.DEV && typeof document !== "undefined") {
+  const badge = document.createElement("div");
+  badge.id = "vf-build-badge";
+  badge.textContent = `VisualForge · ${__VF_BRANCH__} @ ${__VF_BUILD__}`;
+  badge.setAttribute("aria-hidden", "true");
+  badge.style.cssText =
+    "position:fixed;left:8px;bottom:8px;z-index:2147483647;font:11px/1.2 ui-monospace,Menlo,Consolas,monospace;padding:4px 8px;background:rgba(0,0,0,.82);color:#93c5fd;border:1px solid rgba(147,197,253,.35);border-radius:4px;pointer-events:none";
+  document.body.appendChild(badge);
+  console.info(`[VisualForge] ${__VF_BRANCH__} @ ${__VF_BUILD__}`);
+}
+
 const Home = lazy(() => import("./pages/Home"));
 const Services = lazy(() => import("./pages/Services"));
 const Work = lazy(() => import("./pages/Work"));

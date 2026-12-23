@@ -15,7 +15,7 @@ export default defineConfig([
     ],
     languageOptions: {
       ecmaVersion: 2020,
-      globals: globals.browser,
+      globals: { ...globals.browser, __VF_BUILD__: "readonly", __VF_BRANCH__: "readonly" },
       parserOptions: {
         ecmaVersion: "latest",
         ecmaFeatures: { jsx: true },
@@ -30,7 +30,7 @@ export default defineConfig([
   },
   // NODE override for server files
   {
-    files: ["server/**/*.js"],
+    files: ["server/**/*.js", "tests/**/*.js", "qa/**/*.js", "vite.config.js"],
     languageOptions: {
       globals: globals.node,
       parserOptions: {

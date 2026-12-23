@@ -1,8 +1,25 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { execSync } from "node:child_process";
+
+// Identifies exactly which code is running. Shown only by the dev-server badge.
+const git = (cmd, fallback) => {
+  try {
+    return execSync(`git ${cmd}`, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || fallback;
+  } catch {
+    return fallback;
+  }
+};
+const BUILD = git("rev-parse --short HEAD", "unknown");
+const BRANCH = git("rev-parse --abbrev-ref HEAD", "unknown");
+const DIRTY = git("status --porcelain", "") ? "+uncommitted" : "";
 
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __VF_BUILD__: JSON.stringify(BUILD + DIRTY),
+    __VF_BRANCH__: JSON.stringify(BRANCH),
+  },
   build: {
     rollupOptions: {
       output: {
