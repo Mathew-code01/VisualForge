@@ -31,20 +31,26 @@ export async function extractMetadata(file) {
       dispose();
       resolve(value);
     };
-    const timer = setTimeout(() => finish({ duration: 0, resolution: "", width: 0, height: 0, orientation: "landscape" }), 15000);
+    const timer = setTimeout(
+      () => finish({ duration: 0, resolution: "", width: 0, height: 0, aspectRatio: 0, orientation: "landscape" }),
+      15000
+    );
 
     video.onloadedmetadata = () => {
       const width = video.videoWidth || 0;
       const height = video.videoHeight || 0;
+      const aspectRatio = width && height ? Number((width / height).toFixed(4)) : 0;
       finish({
         duration: Number.isFinite(video.duration) ? +video.duration.toFixed(2) : 0,
         resolution: width && height ? `${width}x${height}` : "",
         width,
         height,
+        aspectRatio,
         orientation: width && height ? ratioToOrientation(width / height) : "landscape",
       });
     };
-    video.onerror = () => finish({ duration: 0, resolution: "", width: 0, height: 0, orientation: "landscape" });
+    video.onerror = () =>
+      finish({ duration: 0, resolution: "", width: 0, height: 0, aspectRatio: 0, orientation: "landscape" });
   });
 }
 

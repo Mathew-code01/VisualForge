@@ -10,7 +10,7 @@ import {
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDuration } from "../../utils/media.js";
 import SmartVideo from "../SmartVideo";
-import { getOrientation } from "../../utils/orientation";
+import { getAspectRatio, getOrientation } from "../../utils/orientation";
 import "../../styles/components/motion.css";
 
 /**
@@ -136,6 +136,9 @@ export default function SpatialShowcase({
             const visible = distance <= 2;
             const isCenter = offset === 0;
             const duration = formatDuration(project.duration);
+            const ratio = getAspectRatio(project);
+            const widthPercent = Math.min(100, (ratio / (16 / 9)) * 100);
+            const heightPercent = Math.min(100, ((16 / 9) / ratio) * 100);
 
             const transformStyle = prefersReducedMotion
               ? {
@@ -163,7 +166,15 @@ export default function SpatialShowcase({
                 initial={false}
                 animate={transformStyle}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.72, ease: [0.18, 0.82, 0.22, 1] }}
-                style={{ pointerEvents: visible ? "auto" : "none" }}
+                style={{
+                  left: `${(100 - widthPercent) / 2}%`,
+                  top: `${(100 - heightPercent) / 2}%`,
+                  right: "auto",
+                  bottom: "auto",
+                  width: `${widthPercent}%`,
+                  height: `${heightPercent}%`,
+                  pointerEvents: visible ? "auto" : "none",
+                }}
               >
                 {isCenter ? (
                   <Link to={`/work/${project.id}`} className="vf-spatial__link" aria-label={`Watch ${project.title || "film"}`}>

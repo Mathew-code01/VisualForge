@@ -19,14 +19,20 @@ import {
 export default function FilmPlayer({ work }) {
   const [isReady, setIsReady] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
 
   const platform = getMediaPlatform(work);
   const vimeoId = resolveVimeoId(work);
   const hasSource = platform === "vimeo" ? Boolean(vimeoId) : Boolean(work?.url);
+  const fallbackUrl =
+    platform === "vimeo" && vimeoId ? `https://vimeo.com/${vimeoId}` : work?.url;
 
   useEffect(() => {
     setIsReady(false);
     setHasError(false);
+    setLoadTimedOut(false);
+    const timer = window.setTimeout(() => setLoadTimedOut(true), 12000);
+    return () => window.clearTimeout(timer);
   }, [work?.id, work?.url, work?.resourceId]);
 
   const poster = work?.thumbnail ? (
@@ -48,14 +54,15 @@ export default function FilmPlayer({ work }) {
               ? "This film could not be loaded right now."
               : "The video source for this film is unavailable."}
           </p>
-          {platform === "vimeo" && vimeoId && (
+          {fallbackUrl && (
             <a
               className="btn btn-secondary"
-              href={`https://vimeo.com/${vimeoId}`}
+              href={fallbackUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
-              Watch on Vimeo <ExternalLink size={14} aria-hidden="true" />
+              {platform === "vimeo" ? "Watch on Vimeo" : "Open video source"}{" "}
+              <ExternalLink size={14} aria-hidden="true" />
             </a>
           )}
         </div>
@@ -94,10 +101,25 @@ export default function FilmPlayer({ work }) {
           own controls stay reachable even if a load event never fires. */}
       <div className="wd-player__veil" aria-hidden={isReady} hidden={isReady}>
         {poster}
-        <div className="wd-player__loading" role="status">
-          <span className="wd-player__ring" aria-hidden="true" />
-          <span className="mono">Loading film…</span>
-        </div>
+        {loadTimedOut ? (
+          <div className="wd-player__timeout" role="status">
+            <span className="mono">The player is taking longer than expected.</span>
+            {fallbackUrl && (
+              <a
+                href={fallbackUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {platform === "vimeo" ? "Open on Vimeo" : "Open video source"}
+              </a>
+            )}
+          </div>
+        ) : (
+          <div className="wd-player__loading" role="status">
+            <span className="wd-player__ring" aria-hidden="true" />
+            <span className="mono">Loading film…</span>
+          </div>
+        )}
       </div>
     </div>
   );
