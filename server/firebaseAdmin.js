@@ -1,3 +1,4 @@
+﻿import 'dotenv/config';
 // server/firebaseAdmin.js
 import admin from "firebase-admin";
 
@@ -35,7 +36,7 @@ const initializeSync = () => {
   const credentials = getCredentials();
 
   if (!credentials) {
-    console.error("\n--- ❌ [DEPLOYMENT ERROR] ---");
+    console.error("\n--- âŒ [DEPLOYMENT ERROR] ---");
     console.error("Status: Missing Critical Environment Variables");
     console.error("Action: Verify FIREBASE_PRIVATE_KEY in Render Dashboard");
     return null;
@@ -47,14 +48,14 @@ const initializeSync = () => {
     });
 
     // Elegant Agency-Style Confirmation Logs
-    console.log("\n--- 📊 [INFRASTRUCTURE READY] ---");
-    console.log(`📡 [NETWORK]: Connected to ${credentials.projectId}`);
-    console.log("📑 [SERVICE]: Firebase Admin SDK Active");
-    console.log("✨ [SYNC]: Ready for System Audit\n");
+    console.log("\n--- ðŸ“Š [INFRASTRUCTURE READY] ---");
+    console.log(`ðŸ“¡ [NETWORK]: Connected to ${credentials.projectId}`);
+    console.log("ðŸ“‘ [SERVICE]: Firebase Admin SDK Active");
+    console.log("âœ¨ [SYNC]: Ready for System Audit\n");
 
     return app;
   } catch (error) {
-    console.error("\n--- 🏁 [STORAGE SYNC FAILED] ---");
+    console.error("\n--- ðŸ [STORAGE SYNC FAILED] ---");
     console.error(`Reason: ${error.message}`);
     console.error(
       "Tip: Check if the Private Key contains the BEGIN/END header."
