@@ -676,8 +676,8 @@ body .page-wrapper .wd-player__timeout a {
     min-height: 0;
     flex-direction: column;
     align-items: stretch;
-    gap: 34px;
-    padding-bottom: 12px;
+    gap: 52px;
+    padding-bottom: 16px;
   }
 
   body .page-wrapper .home-experience .hero2__copy {
