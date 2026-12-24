@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
+  Database,
   FileText,
   Film,
   Inbox,
@@ -151,6 +152,15 @@ export default function AdminDashboard() {
                       <div>
                         <strong>Manage Videos</strong>
                         <span>Edit titles, visibility, featured order, and status</span>
+                      </div>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </Link>
+
+                    <Link to="/admin-publitio-imports" className="cms-action-card">
+                      <Database size={18} aria-hidden="true" />
+                      <div>
+                        <strong>Publitio Imports</strong>
+                        <span>Review existing cloud videos and add their metadata to VisualForge</span>
                       </div>
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </Link>

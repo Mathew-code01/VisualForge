@@ -38,6 +38,7 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminMedia = lazy(() => import("./pages/AdminMedia"));
 const AdminUpload = lazy(() => import("./pages/AdminUpload"));
 const AdminVideos = lazy(() => import("./pages/AdminVideos"));
+const AdminPublitioImports = lazy(() => import("./pages/AdminPublitioImports"));
 const AdminContent = lazy(() => import("./pages/AdminContent"));
 const AdminEnquiries = lazy(() => import("./pages/AdminEnquiries"));
 
@@ -86,6 +87,14 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRouteWrapper>
         <AdminVideos />
+      </ProtectedRouteWrapper>
+    ),
+  },
+  {
+    path: "/admin-publitio-imports",
+    element: (
+      <ProtectedRouteWrapper>
+        <AdminPublitioImports />
       </ProtectedRouteWrapper>
     ),
   },

@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import {
   Clapperboard,
+  Database,
   ExternalLink,
   FileText,
   Inbox,
@@ -64,6 +65,16 @@ export default function AdminNavigation() {
           >
             <Video size={17} aria-hidden="true" />
             <span>Manage Videos</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin-publitio-imports"
+            className={({ isActive }) =>
+              `admin-nav__link ${isActive ? "is-active" : ""}`
+            }
+          >
+            <Database size={17} aria-hidden="true" />
+            <span>Publitio Imports</span>
           </NavLink>
 
           <NavLink

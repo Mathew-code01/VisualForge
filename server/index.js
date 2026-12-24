@@ -17,6 +17,7 @@ import contactHandler from "./functions/contact.js";
 import { createEnquiriesHandlers } from "./functions/enquiries.js";
 import { createContentHandlers } from "./functions/content.js";
 import { createMediaPlacementsHandlers } from "./functions/mediaPlacements.js";
+import { createPublitioLibraryHandlers } from "./functions/publitioLibrary.js";
 import { checkAdmin } from "./middleware/auth.js";
 
 dotenv.config();
@@ -39,6 +40,7 @@ export function createApp({
   enquiriesHandlers = createEnquiriesHandlers(),
   contentHandlers = createContentHandlers(),
   mediaPlacementsHandlers = createMediaPlacementsHandlers(),
+  publitioLibraryHandlers = createPublitioLibraryHandlers({ db }),
 } = {}) {
   const app = express();
 
@@ -97,6 +99,16 @@ export function createApp({
 
   // Admin-protected storage & media operations
   app.get("/api/getPublitioUsage", authMiddleware, publitioUsage);
+  app.get(
+    "/api/admin/publitio/library",
+    authMiddleware,
+    publitioLibraryHandlers.getLibrary
+  );
+  app.post(
+    "/api/admin/publitio/import/:id",
+    authMiddleware,
+    publitioLibraryHandlers.importAsset
+  );
 
   app.get("/api/getPublitioDetails/:id", authMiddleware, async (req, res) => {
     try {

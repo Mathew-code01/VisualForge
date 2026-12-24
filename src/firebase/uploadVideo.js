@@ -15,12 +15,68 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { DEFAULT_VIDEO_CONTROL } from "./videoSchema.js";
+import { ratioToOrientation } from "../utils/orientation.js";
+
+function resolveMediaDimensions(primary = {}, fallback = {}) {
+  const width = Number(primary.width) || Number(fallback.width) || 0;
+  const height = Number(primary.height) || Number(fallback.height) || 0;
+  const duration = Number(primary.duration) || Number(fallback.duration) || 0;
+  const resolution =
+    primary.resolution || fallback.resolution || (width && height ? `${width}x${height}` : "");
+  const aspectRatio =
+    Number(primary.aspectRatio) ||
+    Number(fallback.aspectRatio) ||
+    (width > 0 && height > 0 ? Number((width / height).toFixed(4)) : 0);
+  const explicitOrientation = ["landscape", "portrait", "square"].includes(primary.orientation)
+    ? primary.orientation
+    : ["landscape", "portrait", "square"].includes(fallback.orientation)
+      ? fallback.orientation
+      : "";
+  const orientation =
+    explicitOrientation || (aspectRatio > 0 ? ratioToOrientation(aspectRatio) : "landscape");
+
+  return { width, height, duration, resolution, aspectRatio, orientation };
+}
 
 async function adminHeaders(extra = {}) {
   const user = auth.currentUser;
   if (!user) throw new Error("An authenticated admin session is required.");
   const token = await user.getIdToken();
   return { ...extra, Authorization: `Bearer ${token}` };
+}
+
+async function adminJsonRequest(path, options = {}) {
+  const response = await fetch(apiUrl(path), {
+    ...options,
+    headers: await adminHeaders({
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...options.headers,
+    }),
+  });
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(`Backend returned an unreadable response (${response.status}).`);
+  }
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || `Request failed (${response.status}).`);
+  }
+  return data;
+}
+
+export async function syncPublitioLibrary() {
+  return adminJsonRequest("/api/admin/publitio/library");
+}
+
+export async function importPublitioAsset(assetId, metadata) {
+  return adminJsonRequest(
+    `/api/admin/publitio/import/${encodeURIComponent(assetId)}`,
+    {
+      method: "POST",
+      body: JSON.stringify(metadata),
+    }
+  );
 }
 
 export async function updateVideoDescription(docId, newDescription) {
@@ -30,6 +86,7 @@ export async function updateVideoDescription(docId, newDescription) {
 }
 
 export async function saveMetadataOnly(videoMetadata) {
+  const dims = resolveMediaDimensions(videoMetadata);
   const docRef = await addDoc(collection(db, "videos"), {
     title: videoMetadata.title,
     category: videoMetadata.category,
@@ -39,13 +96,12 @@ export async function saveMetadataOnly(videoMetadata) {
     createdAt: serverTimestamp(),
 
     size: videoMetadata.size || 0,
-    duration: videoMetadata.duration || 0,
-    resolution: videoMetadata.resolution || "",
-    width: Number(videoMetadata.width) || 0,
-    height: Number(videoMetadata.height) || 0,
-    orientation: ["landscape", "portrait", "square"].includes(videoMetadata.orientation)
-      ? videoMetadata.orientation
-      : "landscape",
+    duration: dims.duration,
+    resolution: dims.resolution,
+    width: dims.width,
+    height: dims.height,
+    aspectRatio: dims.aspectRatio || null,
+    orientation: dims.orientation,
     accent: /^#[0-9a-f]{6}$/i.test(videoMetadata.accent || "") ? videoMetadata.accent : "",
     libraryKey: typeof videoMetadata.libraryKey === "string" ? videoMetadata.libraryKey : "",
     thumbnail: videoMetadata.thumbnail || null,
@@ -89,6 +145,7 @@ export async function recoverGhostAsset(publitioId, title, category, description
     throw new Error(data.error || "Asset not found in cloud storage.");
   }
 
+  const dims = resolveMediaDimensions(data);
   const docRef = await addDoc(collection(db, "videos"), {
     title: title || data.title,
     category: category || "Commercial",
@@ -99,8 +156,12 @@ export async function recoverGhostAsset(publitioId, title, category, description
     thumbnail: data.url_thumbnail,
     resourceId: publitioId.trim(),
     size: parseFloat((data.size / (1024 * 1024)).toFixed(2)),
-    duration: data.duration || 0,
-    resolution: data.width && data.height ? `${data.width}x${data.height}` : "",
+    duration: dims.duration,
+    resolution: dims.resolution,
+    width: dims.width,
+    height: dims.height,
+    aspectRatio: dims.aspectRatio || null,
+    orientation: dims.orientation,
     tags: ["recovered-manual"],
     ...DEFAULT_VIDEO_CONTROL,
   });
@@ -123,7 +184,8 @@ export async function uploadVideo(
       ? await uploadToPublitio(file, onProgress)
       : await uploadToVimeo(file, title, onProgress);
 
-  const thumbnail = metadata.thumbnail || (await generateThumbnail(file));
+  const dims = resolveMediaDimensions(metadata, uploadResult);
+  const thumbnail = metadata.thumbnail || (await generateThumbnail(file)) || uploadResult.thumbnail || null;
 
   onProgress(100);
   onProgress(101);
@@ -137,13 +199,12 @@ export async function uploadVideo(
       uploaderId,
       createdAt: serverTimestamp(),
       size: +sizeMB.toFixed(2),
-      duration: metadata.duration || 0,
-      resolution: metadata.resolution || "",
-      width: Number(metadata.width) || 0,
-      height: Number(metadata.height) || 0,
-      orientation: ["landscape", "portrait", "square"].includes(metadata.orientation)
-        ? metadata.orientation
-        : "landscape",
+      duration: dims.duration,
+      resolution: dims.resolution,
+      width: dims.width,
+      height: dims.height,
+      aspectRatio: dims.aspectRatio || null,
+      orientation: dims.orientation,
       thumbnail,
       accent: /^#[0-9a-f]{6}$/i.test(metadata.accent || "") ? metadata.accent : "",
       libraryKey: typeof metadata.libraryKey === "string" ? metadata.libraryKey : "",
@@ -181,8 +242,12 @@ export async function uploadVideo(
       client: metadata.client || "",
       year: metadata.year || "",
       size: +sizeMB.toFixed(2),
-      duration: metadata.duration || 0,
-      resolution: metadata.resolution || "",
+      duration: dims.duration,
+      resolution: dims.resolution,
+      width: dims.width,
+      height: dims.height,
+      aspectRatio: dims.aspectRatio || null,
+      orientation: dims.orientation,
       description: metadata.description || "",
       uploadedUrl: uploadResult.url,
       error: "Database connection lost. Please click Retry.",
@@ -340,6 +405,7 @@ export async function linkExistingPublitioVideo(publitioId) {
   }
 
   const sizeInMB = (data.size / (1024 * 1024)).toFixed(2);
+  const dims = resolveMediaDimensions(data);
   const docRef = await addDoc(collection(db, "videos"), {
     title: data.title || "Recovered Asset",
     category: "Commercial",
@@ -350,8 +416,12 @@ export async function linkExistingPublitioVideo(publitioId) {
     thumbnail: data.url_thumbnail,
     resourceId: cleanId,
     size: parseFloat(sizeInMB),
-    duration: data.duration || 0,
-    resolution: data.width && data.height ? `${data.width}x${data.height}` : "",
+    duration: dims.duration,
+    resolution: dims.resolution,
+    width: dims.width,
+    height: dims.height,
+    aspectRatio: dims.aspectRatio || null,
+    orientation: dims.orientation,
     tags: ["recovered"],
     ...DEFAULT_VIDEO_CONTROL,
   });
