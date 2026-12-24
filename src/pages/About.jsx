@@ -10,7 +10,7 @@ import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { sortProjects } from "../utils/media.js";
 import useSiteContent from "../hooks/useSiteContent.js";
 import useMediaPlacements, { resolvePlacedVideo } from "../hooks/useMediaPlacements.js";
-import { getAspectCss } from "../utils/orientation.js";
+import { getAspectCss, getOrientation } from "../utils/orientation.js";
 import "../styles/pages/editorialPages.css";
 
 export default function About() {
@@ -40,7 +40,10 @@ export default function About() {
   const film = resolvePlacedVideo(videos, placements, "aboutFeature", "about");
   // The hero shows a different published film from the feature section below,
   // so one page never shows the same film twice (unless it is the only one).
-  const heroFilm = videos.find((item) => item.id !== film?.id) || film;
+  const heroFilm =
+    videos.find((item) => item.id !== film?.id && getOrientation(item) === "landscape") ||
+    videos.find((item) => item.id !== film?.id) ||
+    film;
 
   return (
     <div className="editorial-page about-page">
@@ -113,7 +116,8 @@ export default function About() {
         <Link
           to={film ? `/work/${film.id}` : "/work"}
           className="about-film__image"
-          style={film ? { aspectRatio: getAspectCss(film) } : undefined}
+          data-orientation={film ? getOrientation(film) : "landscape"}
+          style={film && getOrientation(film) !== "portrait" ? { aspectRatio: getAspectCss(film) } : undefined}
           aria-label={
             film
               ? `View ${film.title || "selected film"}`

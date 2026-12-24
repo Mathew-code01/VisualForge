@@ -12,6 +12,7 @@ import {
   invalidateMediaPlacementsCache,
 } from "../hooks/useMediaPlacements.js";
 import { saveAdminMediaPlacements } from "../services/adminService.js";
+import { getAspectCss, getOrientation } from "../utils/orientation.js";
 import "../styles/pages/admincms.css";
 
 const SINGLE_SLOTS = [
@@ -214,7 +215,11 @@ export default function AdminMedia() {
                             </Link>
                           </div>
 
-                          <div className="cms-placement-preview">
+                          <div
+                            className="cms-placement-preview"
+                            data-orientation={assigned ? getOrientation(assigned) : "landscape"}
+                            style={assigned ? { aspectRatio: getAspectCss(assigned) } : undefined}
+                          >
                             {assigned?.thumbnail ? (
                               <img src={assigned.thumbnail} alt="" />
                             ) : (
@@ -227,6 +232,15 @@ export default function AdminMedia() {
                                 </span>
                               </div>
                             )}
+                            <span className="cms-placement-format mono">
+                              {assigned
+                                ? getOrientation(assigned) === "portrait"
+                                  ? "VERTICAL / 9:16"
+                                  : getOrientation(assigned) === "square"
+                                    ? "SQUARE / 1:1"
+                                    : "WIDESCREEN"
+                                : "AUTO SELECT"}
+                            </span>
                           </div>
 
                           <label className="admin-field">
@@ -238,7 +252,7 @@ export default function AdminMedia() {
                               <option value="">Automatic (most recent / featured)</option>
                               {videos.map((video) => (
                                 <option key={video.id} value={video.id}>
-                                  {video.title || "Untitled"} — {video.category || "Film"}
+                                  {video.title || "Untitled"} — {video.category || "Film"} · {getOrientation(video) === "portrait" ? "Vertical" : getOrientation(video) === "square" ? "Square" : "Widescreen"}
                                   {video.status && video.status !== "active" ? ` (${video.status})` : ""}
                                 </option>
                               ))}

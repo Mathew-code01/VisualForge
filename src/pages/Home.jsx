@@ -8,8 +8,6 @@ import { formatDuration, sortProjects } from "../utils/media.js";
 import {
   VIEWPORT_ONCE,
   fadeUp,
-  heroContainer,
-  heroItem,
   staggerContainer,
   staggerItem,
 } from "../utils/motion.js";
@@ -20,16 +18,15 @@ import useMediaPlacements, {
 } from "../hooks/useMediaPlacements.js";
 import SmartVideo from "../components/SmartVideo";
 import Seo from "../components/Seo";
-import AmbientDepthCanvas from "../components/motion/AmbientDepthCanvas";
 import CinematicFrame from "../components/motion/CinematicFrame";
 import SpatialShowcase from "../components/motion/SpatialShowcase";
-import HeroScreen from "../components/home/HeroScreen";
 import LayerScene from "../components/home/LayerScene";
 import ProcessTimeline from "../components/home/ProcessTimeline";
 import ClosingFan from "../components/home/ClosingFan";
 import { getAspectCss, getOrientation } from "../utils/orientation";
 import "../styles/pages/home-cinema.css";
 import "../styles/pages/homeExperience.css";
+import "../styles/pages/reelHero.css";
 
 function ProjectPoster({ project, index }) {
   const orientation = getOrientation(project);
@@ -105,6 +102,11 @@ export default function Home() {
     () => resolveShowcaseVideos(projects, placements, 4),
     [projects, placements]
   );
+  // The full-bleed opening uses a real widescreen film only. Portrait work is never cropped into a landscape backdrop.
+  const cinematicHero = useMemo(() => {
+    const candidates = [hero, ...projects].filter(Boolean);
+    return candidates.find((project) => getOrientation(project) === "landscape" && project.thumbnail) || null;
+  }, [hero, projects]);
   const spatialProjects = useMemo(() => projects.slice(0, 7), [projects]);
 
   // The layers scene needs a widescreen frame as its base; prefer one, fall back to anything with a poster.
@@ -121,60 +123,81 @@ export default function Home() {
       />
 
       {/* ============================================================
-          1. DAYLIGHT EDITORIAL SCREENING HERO
+          1. FULL-BLEED SCREENING ROOM — REAL LANDSCAPE FOOTAGE
       ============================================================ */}
-      <section className="hero2" data-theme="light">
-        <AmbientDepthCanvas className="hero2__canvas" />
+      <section className="reel-hero" data-theme="dark" aria-labelledby="reel-hero-title">
+        <div className="reel-hero__backdrop" aria-hidden="true">
+          {cinematicHero ? (
+            <SmartVideo
+              project={cinematicHero}
+              className="reel-hero__video"
+              threshold={0.02}
+              rootMargin="0px"
+            />
+          ) : (
+            <div className="reel-hero__fallback" />
+          )}
+        </div>
+        <div className="reel-hero__scrim" aria-hidden="true" />
+        <div className="reel-hero__grain" aria-hidden="true" />
 
-        <div className="hero2__grid">
-          <motion.div
-            className="hero2__copy"
-            variants={heroContainer}
-            initial="hidden"
-            animate="show"
-          >
-            <motion.p className="experience-kicker" variants={heroItem}>
-              <span aria-hidden="true" /> {content.home.kicker}
-            </motion.p>
-
-            <motion.h1 variants={heroItem}>
-              {content.home.headlineLine1}{" "}
-              <em>{content.home.headlineEmphasis}</em> {content.home.headlineLine2}
-            </motion.h1>
-
-            <motion.p className="hero2__lead" variants={heroItem}>
-              {content.home.subheadline}
-            </motion.p>
-
-            <motion.div className="hero2__actions" variants={heroItem}>
-              <Link to="/work" className="btn btn-primary btn-lg">
-                Explore Work <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-              {hero ? (
-                <Link to={`/work/${hero.id}`} className="btn btn-secondary btn-lg">
-                  Watch Featured Film <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-              ) : (
-                <Link to="/contact" className="btn btn-secondary btn-lg">
-                  Start a Project
-                </Link>
-              )}
-            </motion.div>
-          </motion.div>
-
-          <HeroScreen hero={hero} status={status} cinematic />
+        <div className="reel-hero__topline">
+          <span className="mono">BIG DAY / MOVING IMAGE</span>
+          <span className="mono">
+            {status === "ready" ? `${String(projects.length).padStart(2, "0")} FILMS IN THE REEL` : "A CURATED REEL"}
+          </span>
         </div>
 
-        <div className="hero2__foot">
-          <span className="mono hero2__count">
-            {status === "ready" && projects.length > 0
-              ? `${String(projects.length).padStart(2, "0")} films in the archive`
-              : "Film archive"}
-          </span>
-          <a href="#spatial-reel" className="hero2__scroll" aria-label="Scroll to featured films">
-            <span className="mono">Scroll</span>
-            <ArrowDownRight size={18} aria-hidden="true" />
+        <div className="reel-hero__content">
+          <motion.div
+            className="reel-hero__copy"
+            initial={{ opacity: 0, y: 34 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: [0.18, 0.82, 0.22, 1] }}
+          >
+            <p className="experience-kicker">
+              <span aria-hidden="true" /> {content.home.kicker}
+            </p>
+            <h1 id="reel-hero-title">
+              {content.home.headlineLine1}{" "}
+              <em>{content.home.headlineEmphasis}</em> {content.home.headlineLine2}
+            </h1>
+            <p className="reel-hero__lead">{content.home.subheadline}</p>
+            <div className="reel-hero__actions">
+              <Link to="/work" className="btn btn-primary btn-lg">
+                Enter the film archive <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+              <Link to="/contact" className="reel-hero__text-link">
+                Have a film in mind? <span>Let’s talk</span> <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </motion.div>
+
+          {cinematicHero && (
+            <motion.aside
+              className="reel-hero__now"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.25, ease: [0.18, 0.82, 0.22, 1] }}
+              aria-label="Now screening"
+            >
+              <span className="reel-hero__now-label mono">NOW SCREENING / 001</span>
+              <strong>{cinematicHero.title || "Featured film"}</strong>
+              <span>{[cinematicHero.client || cinematicHero.clientName, cinematicHero.category, formatDuration(cinematicHero.duration)].filter(Boolean).join(" · ")}</span>
+              <Link to={`/work/${cinematicHero.id}`}>
+                Watch the film <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            </motion.aside>
+          )}
+        </div>
+
+        <div className="reel-hero__footer">
+          <span className="mono">STORY / RHYTHM / FINISH</span>
+          <a href="#spatial-reel" className="reel-hero__scroll" aria-label="Scroll to explore the film reel">
+            <span className="mono">SCROLL TO EXPLORE</span>
+            <ArrowDownRight size={17} aria-hidden="true" />
           </a>
+          <span className="mono">INDEPENDENT VIDEO EDITING & POST-PRODUCTION</span>
         </div>
       </section>
 

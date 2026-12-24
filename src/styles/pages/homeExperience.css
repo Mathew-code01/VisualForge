@@ -637,3 +637,27 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* Keep vertical source footage vertical in the selected reel; the handset frame is a layout choice, not a crop. */
+.home-film[data-orientation="portrait"] .home-film__image {
+  width: min(100%, 286px);
+  margin-inline: auto;
+  padding: 9px 8px;
+  aspect-ratio: auto !important;
+  border: 1px solid rgba(20, 22, 26, .16);
+  border-radius: 31px;
+  background: linear-gradient(145deg, #272a30, #090b0f 76%);
+  box-shadow: 0 20px 54px rgba(10, 14, 22, .16);
+}
+.home-film[data-orientation="portrait"] .home-film__image img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  border-radius: 23px;
+}
+.home-film[data-orientation="portrait"] .home-film__caption {
+  width: min(100%, 286px);
+  margin-inline: auto;
+}
