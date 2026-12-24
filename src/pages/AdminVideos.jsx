@@ -556,7 +556,11 @@ export default function AdminVideos() {
           >
             {selectedVideo && (
               <div className="video-modal">
-                <div className="video-modal__player">
+                <div
+                  className="video-modal__player"
+                  data-orientation={getOrientation(selectedVideo)}
+                  style={{ aspectRatio: getAspectCss(selectedVideo) }}
+                >
                   <ModalVideoPlayer video={selectedVideo} />
                 </div>
 

@@ -263,3 +263,30 @@
 .queue-extras__review { font-size: 12px; border: 1px solid rgba(214,158,46,.5); border-radius: 8px; padding: 8px 10px; background: rgba(214,158,46,.08); }
 .queue-extras__review summary { cursor: pointer; font-weight: 600; }
 .queue-extras__review ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.5; }
+
+
+/* Upload queue preview: show a vertical source as a compact phone proof, not a tall cropped card. */
+.queue-card__thumb[data-orientation="portrait"] {
+  width: min(100%, 190px);
+  max-height: none;
+  aspect-ratio: 9 / 16 !important;
+  margin-inline: auto;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 25px;
+  background: linear-gradient(145deg, #272a30, #080a0e 76%);
+}
+.queue-card__thumb[data-orientation="portrait"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 17px;
+  background: #05070d;
+}
+.queue-card__thumb[data-orientation="square"] {
+  width: min(100%, 300px);
+  max-height: none;
+  aspect-ratio: 1 / 1 !important;
+  margin-inline: auto;
+}
