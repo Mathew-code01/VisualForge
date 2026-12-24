@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, RotateCcw, Search } from "lucide-react";
 
 import SmartVideo from "../components/SmartVideo";
 import PageHero from "../components/PageHero";
 import { getAspectCss, getOrientation } from "../utils/orientation.js";
 import Seo from "../components/Seo";
-import SpatialShowcase from "../components/motion/SpatialShowcase";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { filterProjects, formatDuration, sortProjects } from "../utils/media.js";
@@ -116,27 +114,30 @@ export default function Work() {
     [ordered, safeActiveCategory, searchQuery, sortOrder, format]
   );
 
-  // Offer the format filter only when the archive actually contains both shapes.
-  const hasBothFormats = useMemo(() => {
-    const shapes = new Set(ordered.map((project) => (getOrientation(project) === "landscape" ? "landscape" : "vertical")));
-    return shapes.size > 1;
-  }, [ordered]);
+  const availableFormats = useMemo(
+    () => new Set(ordered.map((project) => getOrientation(project))),
+    [ordered]
+  );
 
   const heroFilm = useMemo(
     () => ordered.find((p) => p.thumbnail && getOrientation(p) === "landscape") || ordered[0] || null,
     [ordered]
   );
 
-  // Widescreen films and vertical/square films sit in their own grids so each card keeps its true shape.
+  // Keep each format in its own archive rhythm without changing the source ratio.
   const groups = useMemo(() => {
-    const wide = [];
-    const tall = [];
+    const byOrientation = {
+      landscape: [],
+      portrait: [],
+      square: [],
+    };
     filteredProjects.slice(0, visibleCount).forEach((project) => {
-      (getOrientation(project) === "landscape" ? wide : tall).push(project);
+      byOrientation[getOrientation(project)].push(project);
     });
     return [
-      { key: "landscape", label: "Widescreen", items: wide },
-      { key: "portrait", label: "Vertical", items: tall },
+      { key: "landscape", label: "Widescreen", items: byOrientation.landscape },
+      { key: "portrait", label: "Vertical", items: byOrientation.portrait },
+      { key: "square", label: "Square", items: byOrientation.square },
     ].filter((group) => group.items.length > 0);
   }, [filteredProjects, visibleCount]);
 
@@ -181,10 +182,10 @@ export default function Work() {
       />
 
       {/* ============================================================
-          1. HERO + 3D SPATIAL DECK (Dark)
+          1. FEATURED FILM
       ============================================================ */}
       <PageHero
-        theme="dark"
+        theme="light"
         kicker="Selected archive"
         title={
           <>
@@ -204,16 +205,6 @@ export default function Work() {
           Start a Project
         </Link>
       </PageHero>
-
-      {status === "ready" && ordered.length > 1 && (
-        <section className="work-deck" data-theme="dark" aria-label="Interactive film deck">
-          <SpatialShowcase
-            projects={ordered.slice(0, 8)}
-            kicker="Interactive deck"
-            heading="Preview the archive in 3D."
-          />
-        </section>
-      )}
 
       {/* ============================================================
           2. ARCHIVE DISCOVERY GRID (Light)
@@ -260,12 +251,15 @@ export default function Work() {
             </div>
           )}
 
-          {hasBothFormats && (
+          {availableFormats.size > 1 && (
             <div className="work-filters work-filters--format" role="group" aria-label="Filter by format">
               {[
                 ["all", "All formats"],
-                ["landscape", "Widescreen"],
-                ["portrait", "Vertical"],
+                ...[
+                  ["landscape", "Widescreen"],
+                  ["portrait", "Vertical"],
+                  ["square", "Square"],
+                ].filter(([value]) => availableFormats.has(value)),
               ].map(([value, label]) => (
                 <button
                   key={value}

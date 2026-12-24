@@ -5,7 +5,7 @@ import "../styles/pages/notfound.css";
 
 export default function NotFound() {
   return (
-    <section className="notfound-page" data-theme="dark">
+    <section className="notfound-page" data-theme="light">
       <Seo
         title="Page not found — Big Day"
         description="The requested page could not be found."

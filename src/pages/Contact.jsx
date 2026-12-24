@@ -242,7 +242,7 @@ export default function Contact() {
           1. HERO (Dark)
       ============================================================ */}
       <PageHero
-        theme="dark"
+        theme="light"
         kicker="Start a conversation"
         title={
           <>

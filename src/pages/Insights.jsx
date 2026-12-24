@@ -7,6 +7,7 @@ import Seo from "../components/Seo";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
+import { getAspectCss, getOrientation } from "../utils/orientation.js";
 import "../styles/pages/editorialPages.css";
 
 export default function Insights() {
@@ -39,7 +40,7 @@ export default function Insights() {
       />
 
       <PageHero
-        theme="dark"
+        theme="light"
         kicker="Notes on the moving image"
         title={
           <>
@@ -103,10 +104,15 @@ export default function Insights() {
             {films.map((film, index) => {
               const duration = formatDuration(film.duration);
               return (
-                <article className="insight-film" key={film.id}>
+                <article
+                  className="insight-film"
+                  key={film.id}
+                  data-orientation={getOrientation(film)}
+                >
                   <Link
                     to={`/work/${film.id}`}
                     className="insight-film__media"
+                    style={{ aspectRatio: getAspectCss(film) }}
                     aria-label={`View ${film.title || "film"}`}
                   >
                     {film.thumbnail ? (

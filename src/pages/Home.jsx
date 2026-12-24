@@ -7,6 +7,7 @@ import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
 import {
   VIEWPORT_ONCE,
+  fadeUp,
   heroContainer,
   heroItem,
   staggerContainer,
@@ -22,7 +23,6 @@ import Seo from "../components/Seo";
 import AmbientDepthCanvas from "../components/motion/AmbientDepthCanvas";
 import CinematicFrame from "../components/motion/CinematicFrame";
 import SpatialShowcase from "../components/motion/SpatialShowcase";
-import FilmStrip from "../components/home/FilmStrip";
 import HeroScreen from "../components/home/HeroScreen";
 import LayerScene from "../components/home/LayerScene";
 import ProcessTimeline from "../components/home/ProcessTimeline";
@@ -106,7 +106,6 @@ export default function Home() {
     [projects, placements]
   );
   const spatialProjects = useMemo(() => projects.slice(0, 7), [projects]);
-  const reelProjects = useMemo(() => projects.slice(0, 11), [projects]);
 
   // The layers scene needs a widescreen frame as its base; prefer one, fall back to anything with a poster.
   const basePoster = useMemo(() => {
@@ -122,9 +121,9 @@ export default function Home() {
       />
 
       {/* ============================================================
-          1. FULL-BLEED CINEMATIC HERO
+          1. DAYLIGHT EDITORIAL SCREENING HERO
       ============================================================ */}
-      <section className="hero2" data-theme="dark">
+      <section className="hero2" data-theme="light">
         <AmbientDepthCanvas className="hero2__canvas" />
 
         <div className="hero2__grid">
@@ -163,7 +162,7 @@ export default function Home() {
             </motion.div>
           </motion.div>
 
-          <HeroScreen hero={hero} status={status} />
+          <HeroScreen hero={hero} status={status} cinematic />
         </div>
 
         <div className="hero2__foot">
@@ -183,7 +182,7 @@ export default function Home() {
           2. 3D SPATIAL FILM SHOWCASE (Real Firestore Videos)
       ============================================================ */}
       {status === "ready" && spatialProjects.length > 0 && (
-        <section id="spatial-reel" className="home-spatial" data-theme="dark">
+        <section id="spatial-reel" className="home-spatial" data-theme="light">
           <div className="home-spatial__shell">
             <SpatialShowcase
               projects={spatialProjects}
@@ -193,6 +192,18 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      {/* Keep the existing post-production scene intact; it is the visual anchor
+          between the cinematic opening and the selected project edit. */}
+      <LayerScene
+        kicker="Post-production disciplines"
+        title={content.home.servicesTitle}
+        emphasis={content.home.servicesEmphasis}
+        description={content.home.servicesDescription}
+        services={content.services}
+        poster={(basePoster?.thumbnail) || ""}
+        posterPortrait={basePoster ? getOrientation(basePoster) !== "landscape" : false}
+      />
 
       {/* ============================================================
           3. SELECTED WORK — LIGHT EDITORIAL GRID
@@ -262,37 +273,7 @@ export default function Home() {
       </section>
 
       {/* ============================================================
-          4. HORIZONTAL FILM-STRIP REEL
-      ============================================================ */}
-      {reelProjects.length > 1 && (
-        <section className="home-reel" data-theme="dark" aria-label="Archive film strip">
-          <div className="home-reel__head">
-            <p className="experience-kicker">
-              <span aria-hidden="true" /> Complete archive strip
-            </p>
-            <Link to="/work" className="vf-link">
-              Open archive <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-          <FilmStrip projects={reelProjects} label="Scrollable film strip" />
-        </section>
-      )}
-
-      {/* ============================================================
-          5. SERVICES
-      ============================================================ */}
-      <LayerScene
-        kicker="Post-production disciplines"
-        title={content.home.servicesTitle}
-        emphasis={content.home.servicesEmphasis}
-        description={content.home.servicesDescription}
-        services={content.services}
-        poster={(basePoster?.thumbnail) || ""}
-        posterPortrait={basePoster ? getOrientation(basePoster) !== "landscape" : false}
-      />
-
-      {/* ============================================================
-          6. PROCESS
+          4. PROCESS
       ============================================================ */}
       <section className="home-approach" data-theme="light">
         <p className="experience-kicker experience-kicker--light">
@@ -315,7 +296,42 @@ export default function Home() {
       </section>
 
       {/* ============================================================
-          7. CLOSING CTA
+          5. STUDIO IDENTITY
+      ============================================================ */}
+      <section className="home-studio" data-theme="light">
+        <motion.div
+          className="home-studio__index"
+          initial="hidden"
+          whileInView="show"
+          viewport={VIEWPORT_ONCE}
+          variants={fadeUp}
+        >
+          <p className="experience-kicker experience-kicker--light">
+            <span aria-hidden="true" /> {content.about.kicker}
+          </p>
+          <p className="mono">BIG DAY / STUDIO</p>
+        </motion.div>
+        <motion.div
+          className="home-studio__story"
+          initial="hidden"
+          whileInView="show"
+          viewport={VIEWPORT_ONCE}
+          variants={fadeUp}
+        >
+          <h2>
+            {content.about.headlineLine1} <em>{content.about.headlineEmphasis}</em>
+          </h2>
+          <div>
+            <p>{content.about.lead}</p>
+            <Link to="/about" className="vf-link">
+              About the studio <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* ============================================================
+          6. CLOSING CTA
       ============================================================ */}
       <section className="home-closing" data-theme="dark">
         <div className="home-closing__glow" aria-hidden="true" />

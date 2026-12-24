@@ -17,7 +17,7 @@ import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { db } from "../firebase/config.js";
 import useSiteContent from "../hooks/useSiteContent.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
-import { describeFormat, getOrientation } from "../utils/orientation.js";
+import { describeFormat, getAspectCss, getOrientation } from "../utils/orientation.js";
 import {
   getArchivePosition,
   getRelatedProjects,
@@ -380,7 +380,10 @@ export default function WorkDetail() {
                 className="wd-next__card"
                 aria-keyshortcuts="ArrowRight"
               >
-                <div className="wd-next__poster">
+                <div
+                  className="wd-next__poster"
+                  style={{ aspectRatio: getAspectCss(nextWork) }}
+                >
                   <Poster project={nextWork} />
                 </div>
                 <div className="wd-next__copy">
@@ -438,7 +441,10 @@ export default function WorkDetail() {
                 return (
                   <li key={item.id}>
                     <Link to={`/work/${item.id}`} className="wd-related__card">
-                      <div className="wd-related__thumb">
+                      <div
+                        className="wd-related__thumb"
+                        style={{ aspectRatio: getAspectCss(item) }}
+                      >
                         <Poster project={item} />
                         {duration && <span className="wd-related__dur mono">{duration}</span>}
                       </div>

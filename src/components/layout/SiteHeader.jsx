@@ -88,7 +88,8 @@ function useIsDesktop(breakpoint = DESKTOP_BREAKPOINT) {
 }
 
 function useHeaderTheme(pathname) {
-  const [theme, setTheme] = useState(() => (pathname === "/about" ? "light" : "dark"));
+  const initialTheme = pathname.startsWith("/work/") ? "dark" : "light";
+  const [theme, setTheme] = useState(initialTheme);
 
   useEffect(() => {
     let ticking = false;
@@ -101,7 +102,7 @@ function useHeaderTheme(pathname) {
           !el.classList.contains("bd-mobile")
       );
 
-      let next = pathname === "/about" ? "light" : "dark";
+      let next = pathname.startsWith("/work/") ? "dark" : "light";
 
       for (const el of sections) {
         const rect = el.getBoundingClientRect();
@@ -125,11 +126,19 @@ function useHeaderTheme(pathname) {
     const rafId = window.requestAnimationFrame(evaluate);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
+    const observer = new MutationObserver(onScroll);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
 
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      observer.disconnect();
     };
   }, [pathname]);
 

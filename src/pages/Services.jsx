@@ -44,7 +44,7 @@ export default function Services() {
       />
 
       <PageHero
-        theme="dark"
+        theme="light"
         kicker="How the work gets made"
         title={
           <>

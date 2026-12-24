@@ -10,6 +10,7 @@ import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { sortProjects } from "../utils/media.js";
 import useSiteContent from "../hooks/useSiteContent.js";
 import useMediaPlacements, { resolvePlacedVideo } from "../hooks/useMediaPlacements.js";
+import { getAspectCss } from "../utils/orientation.js";
 import "../styles/pages/editorialPages.css";
 
 export default function About() {
@@ -112,6 +113,7 @@ export default function About() {
         <Link
           to={film ? `/work/${film.id}` : "/work"}
           className="about-film__image"
+          style={film ? { aspectRatio: getAspectCss(film) } : undefined}
           aria-label={
             film
               ? `View ${film.title || "selected film"}`

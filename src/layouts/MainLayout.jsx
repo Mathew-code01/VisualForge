@@ -1,14 +1,16 @@
 import { Suspense } from "react";
-import { MotionConfig, motion, useReducedMotion } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { Outlet, useLocation } from "react-router-dom";
 import SiteHeader from "../components/layout/SiteHeader";
 import SiteFooter from "../components/layout/SiteFooter";
+import PageTransition from "../components/layout/PageTransition";
 import ScrollToTop from "../components/ScrollToTop";
 import ScrollProgress from "../components/motion/ScrollProgress";
 import SitePreloader from "../components/motion/SitePreloader";
 import ErrorBoundary from "../components/ErrorBoundary";
 import Seo from "../components/Seo";
-import { EDITORIAL_EASE } from "../utils/motion";
+import "../styles/pages/publicSiteRefresh.css";
+import "../styles/pages/creativeDirection.css";
 
 const ROUTE_META = {
   "/": {
@@ -52,7 +54,6 @@ function RouteFallback() {
 
 export default function MainLayout() {
   const { pathname } = useLocation();
-  const reduceMotion = useReducedMotion();
   const metadata = ROUTE_META[pathname] || {
     title: "Big Day — Video Editing & Post-Production",
     description: "Video work and post-production by Big Day.",
@@ -69,19 +70,13 @@ export default function MainLayout() {
         <ScrollProgress />
         <SitePreloader />
         <SiteHeader />
-        <motion.main
-          id="main-content"
-          key={pathname}
-          initial={reduceMotion ? false : { opacity: 1, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.24, ease: EDITORIAL_EASE }}
-        >
+        <PageTransition>
           <ErrorBoundary>
             <Suspense fallback={<RouteFallback />}>
               <Outlet />
             </Suspense>
           </ErrorBoundary>
-        </motion.main>
+        </PageTransition>
         <SiteFooter />
       </div>
     </MotionConfig>

@@ -29,7 +29,12 @@ const Marks = () => (
  * a scrim. Everything is a real link to the film's page, and there is no play
  * icon because nothing here is a player.
  */
-export default function HeroScreen({ hero, status, label = "Now screening" }) {
+export default function HeroScreen({
+  hero,
+  status,
+  label = "Now screening",
+  cinematic = false,
+}) {
   const reduce = useReducedMotion();
   const ref = useRef(null);
   const px = useMotionValue(0.5);
@@ -57,7 +62,12 @@ export default function HeroScreen({ hero, status, label = "Now screening" }) {
     : "";
 
   return (
-    <div className="hs" ref={ref} onPointerMove={onMove} onPointerLeave={onLeave}>
+    <div
+      className={`hs ${cinematic ? "hs--cinematic" : ""}`}
+      ref={ref}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+    >
       {hero?.thumbnail && (
         <img
           className="hs__ambient"
@@ -68,7 +78,24 @@ export default function HeroScreen({ hero, status, label = "Now screening" }) {
         />
       )}
 
-      <motion.div className="hs__stage" style={reduce ? undefined : { rotateX, rotateY }}>
+      <motion.div
+        className="hs__stage"
+        initial={
+          cinematic && !reduce
+            ? {
+                opacity: 0.78,
+                scale: 1.025,
+                y: 12,
+              }
+            : false
+        }
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{
+          duration: cinematic && !reduce ? 0.82 : 0,
+          ease: [0.18, 0.82, 0.22, 1],
+        }}
+        style={reduce ? undefined : { rotateX, rotateY }}
+      >
         <div
           className="hs__frame"
           data-orientation={hero ? getOrientation(hero) : "landscape"}
