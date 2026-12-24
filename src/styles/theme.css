@@ -5,32 +5,32 @@
    ========================================================================== */
 
 :root {
-  /* Luminous Light Surfaces */
-  --paper-canvas: #f5f7fb;
-  --paper-elevated: #ffffff;
-  --paper-muted: #e8edf6;
+  /* Warm Daylight Architectural Surfaces */
+  --paper-canvas: #f6f4ee;
+  --paper-elevated: #fcfaf5;
+  --paper-muted: #eae5da;
 
-  /* Rich Cinematic Black Surfaces (not muddy grey) */
-  --ink-canvas: #04060b;
-  --ink-elevated: #090e1a;
-  --ink-muted: #11192c;
+  /* Deep Charcoal Ink with Subtle Navy Undertone */
+  --ink-canvas: #11151d;
+  --ink-elevated: #181d26;
+  --ink-muted: #222836;
 
   /* High-Contrast Foreground Tokens */
-  --ink-text: #070b14;
-  --ink-text-muted: #465066;
-  --ink-text-subtle: #64708a;
+  --ink-text: #11151d;
+  --ink-text-muted: #464e5c;
+  --ink-text-subtle: #646d7d;
 
-  --paper-text: #ffffff;
-  --paper-text-muted: #b8c2d8;
-  --paper-text-subtle: #8895b0;
+  --paper-text: #fffdfa;
+  --paper-text-muted: #c2c9d6;
+  --paper-text-subtle: #8f98a8;
 
-  /* Electric Studio Blue Accents */
-  --brand-blue: #2563eb;
-  --brand-blue-hover: #1d4ed8;
-  --brand-blue-bright: #3b82f6;
+  /* Precision Studio Blue Accents */
+  --brand-blue: #1e54d6;
+  --brand-blue-hover: #1744b0;
+  --brand-blue-bright: #2563eb;
   --brand-blue-soft: #60a5fa;
-  --brand-blue-glow: rgba(59, 130, 246, 0.32);
-  --brand-blue-tint: rgba(37, 99, 235, 0.12);
+  --brand-blue-glow: rgba(37, 99, 235, 0.22);
+  --brand-blue-tint: rgba(30, 84, 214, 0.1);
 
   /* Semantic Foundation Aliases */
   --surface-canvas: var(--paper-canvas);

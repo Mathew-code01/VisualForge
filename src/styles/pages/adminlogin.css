@@ -13,6 +13,70 @@
   background: var(--color-bg);
 }
 
+.admin-auth {
+  --color-bg: #f6f3eb;
+  --color-text: #242621;
+  --color-text-muted: #5d6058;
+  --color-text-subtle: #74776f;
+  --color-border: rgba(36, 38, 33, 0.15);
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-accent: #2563eb;
+  --ink-canvas: #f6f3eb;
+  --ink-elevated: #fffdfa;
+  --paper-text: #242621;
+  --paper-text-muted: #5d6058;
+  --border: rgba(36, 38, 33, 0.15);
+  --border-strong: rgba(36, 38, 33, 0.28);
+  --gradient-mesh: radial-gradient(ellipse at 72% 35%, rgba(91, 126, 181, 0.14), transparent 58%);
+  --gradient-glow: radial-gradient(circle, rgba(91, 126, 181, 0.16), transparent 70%);
+  --brand-blue-soft: #8db4ff;
+}
+
+.admin-auth .admin-brand {
+  --ink-canvas: #1b211d;
+  --ink-elevated: #202720;
+  --paper-text: #fffdfa;
+  --paper-text-muted: #d3d5ce;
+  --border: rgba(255, 253, 250, 0.16);
+  --color-accent: #8db4ff;
+  background: #1b211d;
+  border-right-color: rgba(255, 253, 250, 0.12);
+}
+
+.admin-auth .admin-brand__glow--two {
+  background: radial-gradient(circle, rgba(141, 180, 255, 0.12), transparent 70%);
+}
+
+.admin-auth .admin-panel {
+  --color-text: #242621;
+  --color-text-muted: #5d6058;
+  --color-text-subtle: #74776f;
+  --color-border: rgba(36, 38, 33, 0.15);
+  --color-accent: #2563eb;
+  background: #f6f3eb;
+  color: #242621;
+}
+
+.admin-auth .admin-card {
+  border-color: rgba(36, 38, 33, 0.12);
+  background: #fffdfa;
+  box-shadow: 0 22px 60px rgba(36, 38, 33, 0.08);
+}
+
+.admin-auth .admin-field input {
+  background: #fffdfa;
+  border-color: rgba(36, 38, 33, 0.2);
+}
+
+.admin-auth .admin-alert {
+  color: #991b1b;
+}
+
+.admin-auth .admin-alert--success {
+  color: #166534;
+}
+
 .admin-auth__grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
