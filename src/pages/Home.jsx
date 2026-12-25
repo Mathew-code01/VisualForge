@@ -64,6 +64,7 @@ function Reveal({ children, className = "", delay = 0, as = "div" }) {
 }
 
 function FilmCard({ project, index }) {
+  const reduce = useReducedMotion();
   const orientation = getOrientation(project);
   const duration = formatDuration(project.duration);
   const client = project.client || project.clientName;
@@ -74,11 +75,11 @@ function FilmCard({ project, index }) {
       className={"bd-film-card bd-film-card--" + orientation}
       data-orientation={orientation}
       style={{ "--film-span": span }}
-      initial={{ opacity: 0, y: 42, clipPath: "inset(12% 0 0 0)" }}
-      whileInView={{ opacity: 1, y: 0, clipPath: "inset(0% 0 0 0)" }}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 42, clipPath: "inset(12% 0 0 0)" }}
+      whileInView={reduce ? { opacity: 1 } : { opacity: 1, y: 0, clipPath: "inset(0% 0 0 0)" }}
       viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.85, delay: Math.min(index % 3, 2) * 0.08, ease: EASE }}
-      whileHover={{ y: -7 }}
+      transition={{ duration: reduce ? 0.01 : 0.85, delay: reduce ? 0 : Math.min(index % 3, 2) * 0.08, ease: EASE }}
+      whileHover={reduce ? undefined : { y: -7 }}
     >
       <Link
         to={"/work/" + project.id}
@@ -229,14 +230,14 @@ export default function Home() {
             animate="show"
             variants={{
               hidden: {},
-              show: { transition: { staggerChildren: 0.11, delayChildren: 0.12 } },
+              show: { transition: { staggerChildren: reduce ? 0 : 0.11, delayChildren: reduce ? 0 : 0.12 } },
             }}
           >
             <motion.p
               className="bd-home-hero__kicker"
               variants={{
                 hidden: { opacity: 0, y: 18 },
-                show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
+                show: { opacity: 1, y: 0, transition: { duration: reduce ? 0.01 : 0.7, ease: EASE } },
               }}
             >
               <Sparkles size={14} aria-hidden="true" />
@@ -247,7 +248,7 @@ export default function Home() {
               id="bd-home-title"
               variants={{
                 hidden: { opacity: 0, y: 42, filter: "blur(12px)" },
-                show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 1.05, ease: EASE } },
+                show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: reduce ? 0.01 : 1.05, ease: EASE } },
               }}
             >
               <span className="bd-home-hero__line">Not a</span>
@@ -261,7 +262,7 @@ export default function Home() {
               className="bd-home-hero__lead"
               variants={{
                 hidden: { opacity: 0, y: 22 },
-                show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
+                show: { opacity: 1, y: 0, transition: { duration: reduce ? 0.01 : 0.8, ease: EASE } },
               }}
             >
               {content.home.subheadline}
@@ -271,7 +272,7 @@ export default function Home() {
               className="bd-home-hero__actions"
               variants={{
                 hidden: { opacity: 0, y: 18 },
-                show: { opacity: 1, y: 0, transition: { duration: 0.75, ease: EASE } },
+                show: { opacity: 1, y: 0, transition: { duration: reduce ? 0.01 : 0.75, ease: EASE } },
               }}
             >
               <Link to="/work" className="bd-home-button bd-home-button--light">
@@ -290,7 +291,7 @@ export default function Home() {
               className="bd-home-now"
               initial={reduce ? false : { opacity: 0, x: 28 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.9, delay: 0.75, ease: EASE }}
+              transition={{ duration: reduce ? 0.01 : 0.9, delay: reduce ? 0 : 0.75, ease: EASE }}
             >
               <span className="bd-home-now__label mono">ON THE SCREEN / 001</span>
               <strong>{hero.title || "Featured film"}</strong>
