@@ -36,6 +36,7 @@ import {
   getSectionPositions,
 } from "../components/admin/AdminShared.jsx";
 import AdminNavigation from "../components/admin/AdminNavigation.jsx";
+import { getAspectCss, getOrientation } from "../utils/orientation.js";
 
 import "../styles/pages/adminvideos.css";
 
@@ -453,6 +454,8 @@ export default function AdminVideos() {
                       <button
                         type="button"
                         className="library-card__thumb"
+                        data-orientation={getOrientation(vid)}
+                        style={{ aspectRatio: getAspectCss(vid) }}
                         onClick={() => openVideo(vid)}
                         aria-label={`Preview ${vid.title}`}
                       >
@@ -466,6 +469,9 @@ export default function AdminVideos() {
                         </span>
                         <span className="mono library-card__duration">
                           {formatDuration(vid.duration)}
+                        </span>
+                        <span className="mono library-card__format">
+                          {getOrientation(vid) === "portrait" ? "VERTICAL" : getOrientation(vid) === "square" ? "SQUARE" : "WIDESCREEN"}
                         </span>
                       </button>
 
@@ -550,7 +556,11 @@ export default function AdminVideos() {
           >
             {selectedVideo && (
               <div className="video-modal">
-                <div className="video-modal__player">
+                <div
+                  className="video-modal__player"
+                  data-orientation={getOrientation(selectedVideo)}
+                  style={{ aspectRatio: getAspectCss(selectedVideo) }}
+                >
                   <ModalVideoPlayer video={selectedVideo} />
                 </div>
 
