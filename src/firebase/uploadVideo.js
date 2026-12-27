@@ -9,13 +9,124 @@ import {
   serverTimestamp,
   query,
   orderBy,
-  getDocs,
   deleteDoc,
   doc,
   updateDoc,
+  onSnapshot,
 } from "firebase/firestore";
 import { DEFAULT_VIDEO_CONTROL } from "./videoSchema.js";
 import { ratioToOrientation } from "../utils/orientation.js";
+import {
+  publishVideoMetadataCache,
+  removeVideoMetadataCacheEntry,
+  readVideoMetadataCache,
+  updateVideoMetadataCacheEntry,
+  writeVideoMetadataCache,
+} from "./videoMetadataCache.js";
+
+let videosQuery = null;
+let cachedVideos = null;
+let videosUnsubscribe = null;
+let initialVideosSnapshot = null;
+let listenerRetryTimer = null;
+let listenerRetryAttempt = 0;
+const MAX_LISTENER_RETRY_DELAY_MS = 60_000;
+
+function scheduleVideoListenerRetry() {
+  if (listenerRetryTimer) return;
+  const delay = Math.min(
+    MAX_LISTENER_RETRY_DELAY_MS,
+    1000 * 2 ** Math.min(listenerRetryAttempt, 6)
+  );
+  listenerRetryAttempt += 1;
+  listenerRetryTimer = setTimeout(() => {
+    listenerRetryTimer = null;
+    ensureVideoSnapshotListener();
+  }, delay);
+}
+
+function persistVideoSnapshot(snapshot) {
+  cachedVideos = snapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data(),
+  }));
+  listenerRetryAttempt = 0;
+  if (listenerRetryTimer) {
+    clearTimeout(listenerRetryTimer);
+    listenerRetryTimer = null;
+  }
+  try {
+    writeVideoMetadataCache(window.localStorage, cachedVideos);
+  } catch (error) {
+    console.warn("[videos] Local metadata cache unavailable:", error?.message || error);
+    publishVideoMetadataCache(cachedVideos);
+  }
+  return cachedVideos;
+}
+
+function ensureVideoSnapshotListener() {
+  if (videosUnsubscribe) return;
+  videosQuery ||= query(collection(db, "videos"), orderBy("createdAt", "desc"));
+  initialVideosSnapshot = new Promise((resolve, reject) => {
+    let firstSnapshot = true;
+    videosUnsubscribe = onSnapshot(
+      videosQuery,
+      (snapshot) => {
+        const videos = persistVideoSnapshot(snapshot);
+        if (firstSnapshot) {
+          firstSnapshot = false;
+          resolve(videos);
+          initialVideosSnapshot = null;
+        }
+      },
+      (error) => {
+        console.error("[videos] Live metadata refresh failed:", error);
+        videosUnsubscribe = null;
+        initialVideosSnapshot = null;
+        if (firstSnapshot) {
+          firstSnapshot = false;
+          reject(error);
+        }
+        scheduleVideoListenerRetry();
+      }
+    );
+  });
+  initialVideosSnapshot.catch(() => {});
+}
+
+function initialPlaybackMetadata(platform) {
+  const provider = platform === "vimeo" ? "vimeo" : "publitio";
+  return {
+    primaryProvider: provider,
+    activeProvider: provider,
+    fallbackEnabled: false,
+    lastFailedProvider: null,
+    lastPlaybackError: null,
+    lastSuccessfulProvider: null,
+    lastProviderFailureTimestamp: null,
+  };
+}
+
+function initialArchiveMetadata() {
+  return {
+    provider: "internetarchive",
+    itemIdentifier: null,
+    originalFilename: null,
+    playbackUrl: null,
+    itemPageUrl: null,
+    status: "not_uploaded",
+    stage: "",
+    transferProgressPercent: 0,
+    uploadProgressPercent: 0,
+    uploadTimestamp: null,
+    verificationTimestamp: null,
+    originalFileSize: null,
+    mimeType: null,
+    checksum: null,
+    lastError: "",
+    retry: { attempts: 0, verificationAttempts: 0, nextAttemptAt: null },
+  };
+}
 
 function resolveMediaDimensions(primary = {}, fallback = {}) {
   const width = Number(primary.width) || Number(fallback.width) || 0;
@@ -65,6 +176,88 @@ async function adminJsonRequest(path, options = {}) {
   return data;
 }
 
+export async function getArchiveBackupStatus() {
+  return adminJsonRequest("/api/admin/archive/status");
+}
+
+export async function getArchiveBackups() {
+  return adminJsonRequest("/api/admin/archive/backups");
+}
+
+export async function queueArchiveBackup(
+  videoId,
+  file,
+  onProgress = () => {},
+  onStage = () => {}
+) {
+  if (
+    !["video/mp4", "video/webm", "video/quicktime"].includes(file.type) ||
+    !file.size ||
+    file.size > 625 * 1024 * 1024 * 1024
+  ) {
+    throw new Error("Select an MP4, WebM, or MOV video up to 625 GiB.");
+  }
+  const start = await adminJsonRequest(
+    `/api/admin/archive/backups/${encodeURIComponent(videoId)}/start`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        originalFilename: file.name,
+        size: file.size,
+        mimeType: file.type,
+      }),
+    }
+  );
+  if (start.status === "ready") return start;
+  if (!start.uploadSessionId) throw new Error("Backend did not create an upload session.");
+
+  onStage("transfer");
+  const token = await auth.currentUser?.getIdToken();
+  if (!token) throw new Error("An authenticated admin session is required.");
+  const formData = new FormData();
+  formData.append("file", file, file.name);
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(
+      "POST",
+      apiUrl(`/api/admin/archive/backups/${encodeURIComponent(videoId)}/source`)
+    );
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("X-Archive-Upload-Session", start.uploadSessionId);
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable) return;
+      onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      let response = {};
+      try {
+        response = JSON.parse(xhr.responseText);
+      } catch {
+        reject(new Error(`Backend returned an unreadable response (${xhr.status}).`));
+        return;
+      }
+      if (xhr.status < 200 || xhr.status >= 300 || !response.success) {
+        reject(new Error(response.error || `Backup upload failed (${xhr.status}).`));
+        return;
+      }
+      onProgress(100);
+      onStage(response.stage || "archive_upload");
+      resolve(response);
+    };
+    xhr.onerror = () => reject(new Error("Network error while transferring the original to Render."));
+    xhr.onabort = () => reject(new Error("Transfer to Render was interrupted. Select the original file again to retry."));
+    xhr.send(formData);
+  });
+}
+
+export async function retryArchiveBackup(videoId) {
+  return adminJsonRequest(
+    `/api/admin/archive/backups/${encodeURIComponent(videoId)}/retry`,
+    { method: "POST" }
+  );
+}
+
 export async function syncPublitioLibrary() {
   return adminJsonRequest("/api/admin/publitio/library");
 }
@@ -82,6 +275,7 @@ export async function importPublitioAsset(assetId, metadata) {
 export async function updateVideoDescription(docId, newDescription) {
   const videoRef = doc(db, "videos", docId);
   await updateDoc(videoRef, { description: newDescription });
+  updateCachedVideo(docId, { description: newDescription });
   return { success: true };
 }
 
@@ -120,6 +314,8 @@ export async function saveMetadataOnly(videoMetadata) {
     order: videoMetadata.order ?? DEFAULT_VIDEO_CONTROL.order,
     displaySettings:
       videoMetadata.displaySettings || DEFAULT_VIDEO_CONTROL.displaySettings,
+    archiveBackup: initialArchiveMetadata(),
+    playback: initialPlaybackMetadata(videoMetadata.platform),
     pageVisibility: {
       ...DEFAULT_VIDEO_CONTROL.pageVisibility,
       ...(videoMetadata.pageVisibility || {}),
@@ -163,6 +359,8 @@ export async function recoverGhostAsset(publitioId, title, category, description
     aspectRatio: dims.aspectRatio || null,
     orientation: dims.orientation,
     tags: ["recovered-manual"],
+    archiveBackup: initialArchiveMetadata(),
+    playback: initialPlaybackMetadata("publitio"),
     ...DEFAULT_VIDEO_CONTROL,
   });
 
@@ -220,17 +418,41 @@ export async function uploadVideo(
       order: metadata.order ?? DEFAULT_VIDEO_CONTROL.order,
       displaySettings:
         metadata.displaySettings || DEFAULT_VIDEO_CONTROL.displaySettings,
+      archiveBackup: initialArchiveMetadata(),
+      playback: initialPlaybackMetadata(uploadResult.platform),
       pageVisibility: {
         ...DEFAULT_VIDEO_CONTROL.pageVisibility,
         ...(metadata.pageVisibility || {}),
       },
     });
 
+    let archiveBackupResult = { status: "not_queued" };
+    try {
+      const feature = await getArchiveBackupStatus();
+      if (feature.enabled) {
+        archiveBackupResult = await queueArchiveBackup(
+          docRef.id,
+          file,
+          (progress) => onProgress(102 + progress),
+          (stage) => metadata.onArchiveBackupStage?.(stage)
+        );
+      } else {
+        archiveBackupResult = { status: "disabled" };
+      }
+    } catch (error) {
+      console.error("[archive] Primary video published, but backup queueing failed:", error);
+      archiveBackupResult = {
+        status: "failed",
+        error: error.message || "Backup source could not be queued.",
+      };
+    }
+
     return {
       id: docRef.id,
       ...uploadResult,
       thumbnail,
       metadataSaved: true,
+      archiveBackupResult,
     };
   } catch (firestoreErr) {
     console.error("METADATA SAVE FAILED:", firestoreErr.message);
@@ -321,7 +543,7 @@ async function uploadToVimeo(file, title, onProgress) {
 export async function updateVideoMetadata(docId, updates) {
   const videoRef = doc(db, "videos", docId);
 
-  await updateDoc(videoRef, {
+  const normalizedUpdates = {
     title: updates.title || "",
     description: updates.description || "",
     category: updates.category || "",
@@ -341,24 +563,56 @@ export async function updateVideoMetadata(docId, updates) {
     featured: Boolean(updates.featured),
     order: Number(updates.order || 0),
     status: updates.status || "active",
-  });
+  };
+  await updateDoc(videoRef, normalizedUpdates);
+  updateCachedVideo(docId, normalizedUpdates);
 
   return { success: true };
 }
 
+function updateCachedVideo(videoId, updates) {
+  if (Array.isArray(cachedVideos)) {
+    cachedVideos = cachedVideos.map((video) =>
+      video.id === videoId ? { ...video, ...updates } : video
+    );
+  }
+  if (typeof window !== "undefined") {
+    const localCache = readVideoMetadataCache(window.localStorage);
+    if (localCache) {
+      updateVideoMetadataCacheEntry(window.localStorage, videoId, updates);
+    } else if (cachedVideos) {
+      writeVideoMetadataCache(window.localStorage, cachedVideos);
+    }
+  }
+}
+
 export async function getVideos() {
-  const q = query(collection(db, "videos"), orderBy("createdAt", "desc"));
-  const snap = await getDocs(q);
-  return snap.docs.map((item) => ({
-    id: item.id,
-    ...item.data(),
-  }));
+  if (!cachedVideos && typeof window !== "undefined") {
+    const local = readVideoMetadataCache(window.localStorage);
+    if (local) {
+      cachedVideos = local.videos;
+    }
+  }
+  ensureVideoSnapshotListener();
+  if (cachedVideos) return cachedVideos;
+  if (initialVideosSnapshot) return initialVideosSnapshot;
+  return [];
+}
+
+export function getCachedVideo(videoId) {
+  return cachedVideos?.find((video) => video.id === videoId) || null;
 }
 
 export async function deleteVideo(docId, platform, resourceId) {
   if (platform === "publitio" && resourceId) await deletePublitio(resourceId);
   if (platform === "vimeo" && resourceId) await deleteVimeo(resourceId);
   await deleteDoc(doc(db, "videos", docId));
+  if (Array.isArray(cachedVideos)) {
+    cachedVideos = cachedVideos.filter((video) => video.id !== docId);
+  }
+  if (typeof window !== "undefined") {
+    removeVideoMetadataCacheEntry(window.localStorage, docId);
+  }
   return true;
 }
 
@@ -423,6 +677,8 @@ export async function linkExistingPublitioVideo(publitioId) {
     aspectRatio: dims.aspectRatio || null,
     orientation: dims.orientation,
     tags: ["recovered"],
+    archiveBackup: initialArchiveMetadata(),
+    playback: initialPlaybackMetadata("publitio"),
     ...DEFAULT_VIDEO_CONTROL,
   });
 

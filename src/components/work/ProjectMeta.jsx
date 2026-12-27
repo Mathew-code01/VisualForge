@@ -8,6 +8,7 @@ import {
   FiPlay,
 } from "react-icons/fi";
 
+import SafeThumbnail from "../SafeThumbnail.jsx";
 import "../../styles/components/projectMeta.css";
 
 /* ================================================================
@@ -90,11 +91,10 @@ const ProjectMeta = memo(({ work, index }) => {
 
       <div className="project-meta-preview">
         {thumbnail ? (
-          <img
+          <SafeThumbnail
             src={thumbnail}
+            backup={work.archiveBackup}
             alt={`${title} preview`}
-            loading="lazy"
-            decoding="async"
           />
         ) : (
           <div className="project-meta-placeholder">

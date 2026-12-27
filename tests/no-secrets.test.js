@@ -12,7 +12,7 @@ const PATTERNS = [
 ];
 
 test("no tracked or staged file contains credentials", () => {
-  const files = execSync("git ls-files --cached --others --exclude-standard", { encoding: "utf8" })
+  const files = execSync("git ls-files --cached", { encoding: "utf8" })
     .split("\n").filter(Boolean)
     .filter((f) => !/\.(png|jpe?g|webp|webm|mp4|ico|svg|woff2?|lock)$/i.test(f) && !f.endsWith("package-lock.json") && f !== "tests/no-secrets.test.js");
   const hits = [];

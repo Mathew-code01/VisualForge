@@ -43,6 +43,7 @@ import {
   EmptyState,
 } from "../components/admin/AdminShared.jsx";
 import Seo from "../components/Seo";
+import SafeThumbnail from "../components/SafeThumbnail.jsx";
 import { findLibraryEntry, libraryPrefill } from "../data/projectLibrary.js";
 import { getAspectCss, describeFormat } from "../utils/orientation.js";
 import AdminNavigation from "../components/admin/AdminNavigation.jsx";
@@ -216,7 +217,7 @@ const QueueCard = memo(
         data-orientation={vid.orientation || "landscape"}
         style={{ aspectRatio: getAspectCss({ width: vid.width, height: vid.height, resolution: vid.resolution, orientation: vid.orientation }) }}
       >
-        <img src={vid.thumbnail || videoPlaceholder} alt="" loading="lazy" />
+        <SafeThumbnail src={vid.thumbnail || videoPlaceholder} alt="" />
         <div className="queue-card__thumb-meta">
           <span className="mono">{vid.duration}s</span>
           {vid.resolution && <span className="mono">{vid.resolution}</span>}
@@ -347,11 +348,32 @@ const QueueCard = memo(
 
         <div className="queue-card__status">
           {vid.status === "success" ? (
-            <Badge tone="success" icon={CheckCircle2}>Synced</Badge>
-          ) : vid.status === "uploading" || vid.status === "metadata_saving" ? (
+            <div>
+              <Badge tone="success" icon={CheckCircle2}>Synced</Badge>
+              {vid.archiveBackupResult && (
+                <span className="mono" role="status">
+                  {vid.archiveBackupResult.status === "uploading"
+                    ? "Original sent to Render; Archive.org backup processing"
+                    : vid.archiveBackupResult.status === "queued"
+                      ? "Archive.org backup queued"
+                    : vid.archiveBackupResult.status === "failed"
+                      ? `Backup not queued: ${vid.archiveBackupResult.error}`
+                      : "Archive.org backup disabled"}
+                </span>
+              )}
+            </div>
+          ) : vid.status === "uploading" || vid.status === "metadata_saving" || vid.status === "archive_backup" ? (
             <div className="queue-card__progress">
               <div className="progress-track"><div className="progress-fill" style={{ width: `${vid.progress}%` }} /></div>
-              <span className="mono">{vid.status === "metadata_saving" ? "finalizing" : "syncing"} · {vid.progress}%</span>
+              <span className="mono">
+                {vid.status === "metadata_saving"
+                  ? "saving metadata"
+                  : vid.status === "archive_backup"
+                    ? vid.archiveStage === "transfer"
+                      ? "transferring original to Render"
+                      : "sending original to Archive.org"
+                    : "syncing"} · {vid.progress}%
+              </span>
             </div>
           ) : vid.error ? (
             <div className="queue-card__error">
@@ -585,8 +607,10 @@ export default function AdminUpload() {
         const result = await uploadVideo(
           vid.file, vid.title, vid.category, "ADMIN",
           (p) => {
-            const s = p >= 101 ? "metadata_saving" : "uploading";
-            updateItemStatus(vid.preview, { progress: Math.min(p, 100), status: s });
+            const status =
+              p > 101 ? "archive_backup" : p === 101 ? "metadata_saving" : "uploading";
+            const progress = p > 101 ? Math.min(p - 102, 100) : Math.min(p, 100);
+            updateItemStatus(vid.preview, { progress, status });
           },
         {
   duration: vid.duration,
@@ -635,6 +659,8 @@ export default function AdminUpload() {
   featured: vid.featured,
   order: vid.order,
   status: vid.publishStatus === "draft" ? "draft" : "active",
+  onArchiveBackupStage: (stage) =>
+    updateItemStatus(vid.preview, { archiveStage: stage }),
 }
         );
 

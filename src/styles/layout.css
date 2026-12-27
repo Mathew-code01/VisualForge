@@ -33,15 +33,12 @@
 }
 
 .route-loading {
-  min-height: 55vh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 32px;
+  padding: 48px var(--layout-gutter, 24px);
   background: var(--ink-canvas);
-  color: var(--paper-text-muted);
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--paper-text);
 }
 
 .flex {

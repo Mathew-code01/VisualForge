@@ -15,7 +15,6 @@ export default mergeConfig(
       "import.meta.env.VITE_FIREBASE_API_KEY": JSON.stringify("qa-placeholder-key"),
       "import.meta.env.VITE_FIREBASE_AUTH_DOMAIN": JSON.stringify("qa.invalid"),
       "import.meta.env.VITE_FIREBASE_PROJECT_ID": JSON.stringify("qa-project"),
-      "import.meta.env.VITE_FIREBASE_STORAGE_BUCKET": JSON.stringify("qa.invalid"),
       "import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID": JSON.stringify("0"),
       "import.meta.env.VITE_FIREBASE_APP_ID": JSON.stringify("qa"),
     },

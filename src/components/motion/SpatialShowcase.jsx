@@ -10,6 +10,7 @@ import {
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDuration } from "../../utils/media.js";
 import SmartVideo from "../SmartVideo";
+import SafeThumbnail from "../SafeThumbnail.jsx";
 import { getAspectRatio, getOrientation } from "../../utils/orientation";
 import "../../styles/components/motion.css";
 
@@ -193,7 +194,11 @@ export default function SpatialShowcase({
                   >
                     <div className="vf-spatial__media">
                       {project.thumbnail ? (
-                        <img src={project.thumbnail} alt="" loading="lazy" decoding="async" />
+                        <SafeThumbnail
+                          src={project.thumbnail}
+                          backup={project.archiveBackup}
+                          alt=""
+                        />
                       ) : (
                         <div className="vf-spatial__fallback" aria-hidden="true" />
                       )}

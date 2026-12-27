@@ -4,6 +4,7 @@ import { Check, ExternalLink, Film, RefreshCw, Save, Trash2, X } from "lucide-re
 
 import Seo from "../components/Seo";
 import AdminNavigation from "../components/admin/AdminNavigation.jsx";
+import SafeThumbnail from "../components/SafeThumbnail.jsx";
 import { LoadingState, SectionHeader } from "../components/admin/AdminShared.jsx";
 import { getVideos } from "../firebase/uploadVideo.js";
 import {
@@ -221,7 +222,11 @@ export default function AdminMedia() {
                             style={assigned ? { aspectRatio: getAspectCss(assigned) } : undefined}
                           >
                             {assigned?.thumbnail ? (
-                              <img src={assigned.thumbnail} alt="" />
+                              <SafeThumbnail
+                                src={assigned.thumbnail}
+                                backup={assigned.archiveBackup}
+                                alt=""
+                              />
                             ) : (
                               <div className="cms-placement-empty">
                                 <Film size={20} aria-hidden="true" />
@@ -312,7 +317,11 @@ export default function AdminMedia() {
                           >
                             <div className="cms-pick-tile__thumb">
                               {video.thumbnail ? (
-                                <img src={video.thumbnail} alt="" loading="lazy" />
+                                <SafeThumbnail
+                                  src={video.thumbnail}
+                                  backup={video.archiveBackup}
+                                  alt=""
+                                />
                               ) : (
                                 <div className="cms-placement-empty">
                                   <Film size={16} aria-hidden="true" />

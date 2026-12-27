@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Play } from "lucide-react";
 import PageHero from "../components/PageHero";
 import Seo from "../components/Seo";
+import SafeThumbnail from "../components/SafeThumbnail.jsx";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
 import { formatDuration, sortProjects } from "../utils/media.js";
@@ -116,11 +117,10 @@ export default function Insights() {
                     aria-label={`View ${film.title || "film"}`}
                   >
                     {film.thumbnail ? (
-                      <img
+                      <SafeThumbnail
                         src={film.thumbnail}
+                        backup={film.archiveBackup}
                         alt=""
-                        loading="lazy"
-                        decoding="async"
                       />
                     ) : (
                       <div className="insight-film__no-poster" aria-hidden="true" />

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { getAspectCss, getOrientation } from "../../utils/orientation";
+import SafeThumbnail from "../SafeThumbnail.jsx";
 
 /** Three real posters fanned out as the closing visual. Renders nothing without posters. */
 export default function ClosingFan({ projects = [] }) {
@@ -14,7 +15,11 @@ export default function ClosingFan({ projects = [] }) {
     <div className="fan" aria-label="Recent films">
       {items.map((project, i) => (
         <Link key={project.id} to={`/work/${project.id}`} aria-label={`Watch ${project.title || "film"}`} className={`fan__card fan__card--${i}`} data-orientation={getOrientation(project)} style={{ aspectRatio: getAspectCss(project) }}>
-          <img src={project.thumbnail} alt="" loading="lazy" decoding="async" />
+          <SafeThumbnail
+            src={project.thumbnail}
+            backup={project.archiveBackup}
+            alt=""
+          />
           <span className="fan__cap">{project.title || "Untitled film"}</span>
         </Link>
       ))}

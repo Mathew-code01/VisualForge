@@ -5,7 +5,9 @@
 // src/components/WorkCard.jsx
 import { Link } from "react-router-dom";
 import { FiArrowUpRight } from "react-icons/fi";
-import { useState, useRef, useEffect } from "react"; // Added useEffect
+import { useState, useRef, useEffect } from "react";
+import ResilientVideo from "./ResilientVideo.jsx";
+import SafeThumbnail from "./SafeThumbnail.jsx";
 import "../styles/components/workcard.css";
 
 const WorkCard = ({ work, index, enableHoverPreview }) => {
@@ -14,7 +16,6 @@ const WorkCard = ({ work, index, enableHoverPreview }) => {
   const [isHovering, setIsHovering] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isClamped, setIsClamped] = useState(false); // New State
-  const videoRef = useRef(null);
   const descriptionRef = useRef(null); // New Ref
 
   const videoSrc = work.url;
@@ -28,28 +29,13 @@ const WorkCard = ({ work, index, enableHoverPreview }) => {
     }
   }, [work.description]);
 
-  const handleTimeUpdate = () => {
-    if (videoRef.current) {
-      const currentProgress =
-        (videoRef.current.currentTime / videoRef.current.duration) * 100;
-      setProgress(currentProgress);
-    }
-  };
-
   const handleMouseEnter = () => {
     setIsHovering(true);
-    if (enableHoverPreview && videoSrc && videoReady && !isVimeo) {
-      videoRef.current.play().catch((e) => console.warn("Playback blocked", e));
-    }
   };
 
   const handleMouseLeave = () => {
     setIsHovering(false);
     setProgress(0);
-    if (videoRef.current && !isVimeo) {
-      videoRef.current.pause();
-      videoRef.current.currentTime = 0;
-    }
   };
 
   return (
@@ -62,26 +48,35 @@ const WorkCard = ({ work, index, enableHoverPreview }) => {
     >
       <div className="work-card-inner">
         <div className="work-thumb-wrapper">
-          <img
+          <SafeThumbnail
             src={work.thumbnail}
+            backup={work.archiveBackup}
             alt={work.title}
             className={`main-thumb ${imageLoaded ? "visible" : "hidden"}`}
             onLoad={() => setImageLoaded(true)}
           />
 
           {enableHoverPreview && videoSrc && !isVimeo && (
-            <video
-              ref={videoRef}
-              src={videoSrc}
+            <ResilientVideo
+              project={work}
+              className={`hover-video ${
+                isHovering && videoReady ? "active" : ""
+              }`}
+              autoplay={isHovering && enableHoverPreview}
               muted
               loop
               playsInline
               preload="metadata"
-              className={`hover-video ${
-                isHovering && videoReady ? "active" : ""
-              }`}
-              onLoadedData={() => setVideoReady(true)}
-              onTimeUpdate={handleTimeUpdate}
+              resetOnPause
+              onReady={() => setVideoReady(true)}
+              onTimeUpdate={(event) => {
+                const video = event.currentTarget;
+                const currentProgress =
+                  video.duration > 0
+                    ? (video.currentTime / video.duration) * 100
+                    : 0;
+                setProgress(currentProgress);
+              }}
             />
           )}
 

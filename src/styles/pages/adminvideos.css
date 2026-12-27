@@ -7,6 +7,55 @@
 
 @import "../components/adminShared.css";
 
+.archive-backups {
+  margin-bottom: 32px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+}
+
+.archive-backups__list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.archive-backups__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.archive-backups__row > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.archive-backups__row a,
+.archive-backups__row span {
+  overflow-wrap: anywhere;
+}
+
+.archive-backups__row label.btn-outline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .archive-backups__row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 /* ============================================================
    SEARCH
 ============================================================ */

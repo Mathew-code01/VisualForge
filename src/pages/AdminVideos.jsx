@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   RefreshCw,
   Trash2,
@@ -13,10 +13,18 @@ import {
   Save,
   X,
   Check,
+  Upload,
 } from "lucide-react";
 
 import Seo from "../components/Seo";
-import { getVideos, updateVideoMetadata } from "../firebase/uploadVideo.js";
+import SafeThumbnail from "../components/SafeThumbnail.jsx";
+import {
+  getArchiveBackups,
+  getVideos,
+  queueArchiveBackup,
+  retryArchiveBackup,
+  updateVideoMetadata,
+} from "../firebase/uploadVideo.js";
 import { deleteVideo } from "../firebase/deleteVideo.js";
 import {
   buildVimeoEmbedUrl,
@@ -75,6 +83,13 @@ export default function AdminVideos() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [archiveBackups, setArchiveBackups] = useState([]);
+  const [archiveEnabled, setArchiveEnabled] = useState(false);
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  const [archiveAction, setArchiveAction] = useState(null);
+  const [archiveProgress, setArchiveProgress] = useState(0);
+  const [archiveStage, setArchiveStage] = useState("");
+  const [archiveError, setArchiveError] = useState(null);
 
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -128,6 +143,77 @@ export default function AdminVideos() {
       setErrorMessage("Cloud synchronization failed.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const refreshArchiveBackups = useCallback(async () => {
+    setArchiveLoading(true);
+    setArchiveError(null);
+    try {
+      const result = await getArchiveBackups();
+      setArchiveBackups(result.videos || []);
+      setArchiveEnabled(Boolean(result.enabled));
+    } catch (err) {
+      console.error(err);
+      setArchiveError(err.message || "Could not load backup status.");
+    } finally {
+      setArchiveLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshArchiveBackups();
+  }, [refreshArchiveBackups]);
+
+  useEffect(() => {
+    const hasActiveJobs = archiveBackups.some((video) =>
+      ["queued", "uploading", "processing", "retrying"].includes(video.status)
+    );
+    if (!hasActiveJobs) return undefined;
+    const timer = window.setInterval(() => void refreshArchiveBackups(), 15_000);
+    return () => window.clearInterval(timer);
+  }, [archiveBackups, refreshArchiveBackups]);
+
+  const handleArchiveSource = async (video, file) => {
+    if (!file) return;
+    setArchiveAction(video.id);
+    setArchiveProgress(0);
+    setArchiveStage("transfer");
+    setArchiveError(null);
+    try {
+      const result = await queueArchiveBackup(
+        video.id,
+        file,
+        setArchiveProgress,
+        setArchiveStage
+      );
+      setFeedback(`Original transferred to Render; backup is processing for "${video.title}".`);
+      await refreshArchiveBackups();
+      if (result.status === "ready") {
+        setFeedback(`A verified backup already exists for "${video.title}".`);
+      }
+    } catch (err) {
+      console.error(err);
+      setArchiveError(err.message || `Could not queue a backup for "${video.title}".`);
+    } finally {
+      setArchiveAction(null);
+      setArchiveProgress(0);
+      setArchiveStage("");
+    }
+  };
+
+  const handleArchiveRetry = async (video) => {
+    setArchiveAction(video.id);
+    setArchiveError(null);
+    try {
+      await retryArchiveBackup(video.id);
+      setFeedback(`Archive.org verification retried for "${video.title}".`);
+      await refreshArchiveBackups();
+    } catch (err) {
+      console.error(err);
+      setArchiveError(err.message || `Could not retry the backup for "${video.title}".`);
+    } finally {
+      setArchiveAction(null);
     }
   };
 
@@ -298,6 +384,136 @@ export default function AdminVideos() {
         <div className="admin-videos theme-dark" data-theme="dark">
           <section className="admin-panel">
             <div className="admin-panel__inner">
+              <section className="archive-backups" aria-label="Archive.org backups">
+                <SectionHeader
+                  eyebrow="Resilient media"
+                  title="Archive.org backups"
+                  actions={
+                    <button
+                      type="button"
+                      className={`btn-outline ${archiveLoading ? "is-disabled" : ""}`}
+                      onClick={refreshArchiveBackups}
+                      disabled={archiveLoading}
+                    >
+                      <RefreshCw size={14} className={archiveLoading ? "spin" : ""} />{" "}
+                      {archiveLoading ? "Checking" : "Refresh"}
+                    </button>
+                  }
+                />
+                <p className="mono">
+                  {archiveEnabled
+                    ? "Automatic backups are enabled."
+                    : "Backups are disabled until the server credentials, feature flag, and commercial-use confirmation are configured."}
+                  {" "}Legacy videos need their original selected again; source videos are not kept on Render.
+                </p>
+                {archiveError && <p role="alert">{archiveError}</p>}
+                <div className="archive-backups__list">
+                  {archiveBackups.map((video) => (
+                    <article className="archive-backups__row" key={video.id}>
+                      <div>
+                        <strong>{video.title}</strong>
+                        <span className="mono">
+                          {video.primaryProvider} · {video.status.replaceAll("_", " ")}
+                          {video.status === "uploading" &&
+                            (video.stage === "transfer"
+                              ? " · Transferring to Render"
+                              : ` · Sending to Archive.org ${Number(video.archiveBackup?.uploadProgressPercent || 0)}%`)}
+                          {video.status === "processing" &&
+                            " · Archive.org processing and playback verification"}
+                        </span>
+                        {archiveAction === video.id && (
+                          <span className="mono" role="status">
+                            {archiveStage === "transfer"
+                              ? `Transferring to Render · ${archiveProgress}%`
+                              : "Source received; starting Archive.org transfer"}
+                            <progress
+                              max="100"
+                              value={archiveProgress}
+                              aria-label="Original file transfer progress"
+                            />
+                          </span>
+                        )}
+                        {video.archiveBackup?.itemIdentifier && (
+                          <a
+                            href={video.archiveBackup.itemPageUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {video.archiveBackup.itemIdentifier}
+                          </a>
+                        )}
+                        {video.archiveBackup?.lastError && (
+                          <span role="alert">{video.archiveBackup.lastError}</span>
+                        )}
+                        {video.requiresManualSource && (
+                          <span>Original file required</span>
+                        )}
+                      </div>
+                      {video.status === "uploading" ? (
+                        <span className="mono" role="status">
+                          {video.stage === "verify" ? "Awaiting verification" : "Backup processing"}
+                        </span>
+                      ) : video.status === "processing" ? (
+                        <span className="mono" role="status">Awaiting verification</span>
+                      ) : video.status === "verification_failed" && video.stage === "verify" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn-outline"
+                            disabled={!archiveEnabled || archiveAction === video.id}
+                            onClick={() => handleArchiveRetry(video)}
+                          >
+                            <RefreshCw size={14} />
+                            Retry verification
+                          </button>
+                          <label className="btn-outline">
+                            <Upload size={14} />
+                            Select original again
+                            <input
+                              type="file"
+                              accept="video/mp4,video/webm,video/quicktime"
+                              hidden
+                              disabled={!archiveEnabled || archiveAction === video.id}
+                              onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                void handleArchiveSource(video, file);
+                                event.target.value = "";
+                              }}
+                            />
+                          </label>
+                        </>
+                      ) : video.status !== "ready" ? (
+                        <label className="btn-outline">
+                          <Upload size={14} />
+                          {archiveAction === video.id
+                            ? "Transferring original"
+                            : video.status === "failed" ||
+                                video.status === "verification_failed"
+                              ? "Retry with original"
+                              : "Select original"}
+                          <input
+                            type="file"
+                            accept="video/mp4,video/webm,video/quicktime"
+                            hidden
+                            disabled={!archiveEnabled || archiveAction === video.id}
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              void handleArchiveSource(video, file);
+                              event.target.value = "";
+                            }}
+                          />
+                        </label>
+                      ) : (
+                        <span className="mono">Verified</span>
+                      )}
+                    </article>
+                  ))}
+                  {!archiveLoading && archiveBackups.length === 0 && (
+                    <p>No videos found for backup management.</p>
+                  )}
+                </div>
+              </section>
+
               <SectionHeader
                 eyebrow="Library"
                 title={
@@ -460,7 +676,11 @@ export default function AdminVideos() {
                         aria-label={`Preview ${vid.title}`}
                       >
                         {vid.thumbnail ? (
-                          <img src={vid.thumbnail} alt="" loading="lazy" />
+                          <SafeThumbnail
+                            src={vid.thumbnail}
+                            backup={vid.archiveBackup}
+                            alt=""
+                          />
                         ) : (
                           <div className="library-card__no-thumb" aria-hidden="true" />
                         )}
