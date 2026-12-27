@@ -43,3 +43,6 @@ server/.env
 # Specifically block the service account file
 server/serviceAccount.json
 serviceAccount.json
+# ========== QA harness media built from client reference frames (never commit) ==========
+qa/public/qa-media/
+qa/fixtures.generated.js

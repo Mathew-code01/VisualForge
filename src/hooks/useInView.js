@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 export function useInView(options = {}) {
   const ref = useRef(null);
   const [inView, setInView] = useState(false);
+  const threshold = options.threshold ?? 0.3;
+  const rootMargin = options.rootMargin ?? "0px 0px -10% 0px";
 
   useEffect(() => {
     const el = ref.current;
@@ -17,12 +19,12 @@ export function useInView(options = {}) {
           observer.unobserve(el);
         }
       },
-      { threshold: 0.3, rootMargin: "0px 0px -10% 0px", ...options },
+      { threshold, rootMargin },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [threshold, rootMargin]);
 
   return [ref, inView];
 }

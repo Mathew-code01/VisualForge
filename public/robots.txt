@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin-login
+Disallow: /admin-upload
+Disallow: /admin-videos
+
+Sitemap: https://bigdayma.com/sitemap.xml

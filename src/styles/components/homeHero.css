@@ -432,13 +432,17 @@
 
   .home-hero__container {
 
-    width:100%;
+    width:calc(100vw - 32px);
+
+    max-width:var(--max-width);
+
+    margin-inline:auto;
+
+    padding-left:0;
+
+    padding-right:0;
 
     padding-top:120px;
-
-    padding-left:16px;
-
-    padding-right:16px;
 
     padding-bottom:30px;
 
@@ -449,7 +453,11 @@
 
   .home-hero__content {
 
-    max-width:100%;
+    width:min(100%, 340px);
+
+    max-width:340px;
+
+    min-width:0;
 
     text-align:left;
 
@@ -460,22 +468,36 @@
 
     margin-bottom:20px;
 
+    max-width:100%;
+
+    flex-wrap:wrap;
+
+    display:block;
+
+    white-space:normal;
+
   }
 
 
   .home-hero__title {
 
-    font-size:clamp(
-      2.4rem,
-      11vw,
-      3.2rem
-    );
+    font-size:clamp(2rem, 9vw, 2.5rem);
 
     line-height:1.05;
 
     letter-spacing:-0.045em;
 
     margin-bottom:20px;
+
+    max-width:100%;
+
+    overflow-wrap:anywhere;
+
+    width:100%;
+
+    min-width:0;
+
+    max-width:100%;
 
   }
 
@@ -487,6 +509,14 @@
     line-height:1.65;
 
     margin-bottom:32px;
+
+    max-width:100%;
+
+    overflow-wrap:anywhere;
+
+    width:100%;
+
+    min-width:0;
 
   }
 
@@ -508,6 +538,12 @@
   .home-hero__actions .btn {
 
     width:100%;
+
+    max-width:100%;
+
+    width:100%;
+
+    white-space:normal;
 
     height:54px;
 

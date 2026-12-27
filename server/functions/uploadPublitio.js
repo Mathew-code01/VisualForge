@@ -80,6 +80,27 @@ export default async function handler(req, res) {
       });
     }
 
+    // 6. Success Log & Normalized Media Metadata
+    const width = Number(response.data.width) || 0;
+    const height = Number(response.data.height) || 0;
+    const durationValue = response.data.duration;
+    const duration =
+      durationValue !== null &&
+      durationValue !== undefined &&
+      durationValue !== "" &&
+      Number.isFinite(Number(durationValue))
+        ? Number(Number(durationValue).toFixed(2))
+        : 0;
+    const aspectRatio = width > 0 && height > 0 ? Number((width / height).toFixed(4)) : 0;
+    const orientation =
+      width > 0 && height > 0
+        ? aspectRatio < 0.95
+          ? "portrait"
+          : aspectRatio > 1.05
+            ? "landscape"
+            : "square"
+        : "";
+    const resolution = width > 0 && height > 0 ? `${width}x${height}` : "";
     console.log(`✅ [UPLOAD] SUCCESS! ID: ${response.data.id}`);
     console.log("--- 🏁 [UPLOAD] COMPLETE ---\n");
 
@@ -91,6 +112,12 @@ export default async function handler(req, res) {
       url: response.data.url_preview,
       thumbnail: response.data.url_thumbnail,
       download: response.data.url_download,
+      width,
+      height,
+      duration,
+      resolution,
+      aspectRatio,
+      orientation,
     });
   } catch (err) {
     const providerMessage =

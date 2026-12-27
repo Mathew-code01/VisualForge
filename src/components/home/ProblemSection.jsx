@@ -22,7 +22,7 @@ const ProblemSection = () => {
           <span className="problem-section__number mono">03</span>
 
           <span className="problem-section__label eyebrow">
-            The Problem
+            The Edit
           </span>
         </div>
 
@@ -35,16 +35,16 @@ const ProblemSection = () => {
           {/* LEFT — INTRO */}
           <div className="problem-section__intro">
             <p className="problem-section__kicker">
-              Understanding comes first.
+              A story lives in the cut.
             </p>
 
             <h2
               id="problem-section-title"
               className="problem-section__title"
             >
-              Great products fail when people{" "}
+              Good footage needs{" "}
               <span className="problem-section__title-muted">
-                don&apos;t understand them.
+                a considered edit.
               </span>
             </h2>
           </div>
@@ -52,11 +52,11 @@ const ProblemSection = () => {
           {/* RIGHT — MESSAGE */}
           <div className="problem-section__message">
             <p className="problem-section__statement">
-              People don&apos;t buy what they don&apos;t understand.
+              Meaning is shaped by what stays, what moves and when it lands.
             </p>
 
             <p className="problem-section__supporting">
-              That&apos;s why clarity matters.
+              Every choice serves the feeling and the format.
             </p>
           </div>
         </div>
@@ -78,7 +78,7 @@ const ProblemSection = () => {
               <span className="problem-section__step-index">01</span>
 
               <span className="problem-section__step-text">
-                Complexity
+                Footage
               </span>
             </div>
 
@@ -93,7 +93,7 @@ const ProblemSection = () => {
               <span className="problem-section__step-index">02</span>
 
               <span className="problem-section__step-text">
-                Confusion
+                The edit
               </span>
             </div>
 
@@ -108,7 +108,7 @@ const ProblemSection = () => {
               <span className="problem-section__step-index">03</span>
 
               <span className="problem-section__step-text">
-                Clarity
+                Finished film
               </span>
             </div>
           </div>
@@ -121,8 +121,7 @@ const ProblemSection = () => {
           <span className="problem-section__bottom-line" />
 
           <p className="problem-section__bottom-copy">
-            We turn complexity into something people can immediately
-            understand, trust, and act on.
+            From first assembly to final export, bring image and sound together around the intent.
           </p>
         </div>
       </div>

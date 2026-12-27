@@ -1,9 +1,6 @@
-// src/firebase/useStorageUsage.js
-// src/firebase/useStorageUsage.js
 import { useState, useEffect, useCallback } from "react";
-
-const API_BASE = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
-
+import { auth } from "./config.js";
+import { apiUrl } from "../config/api.js";
 
 export default function useStorageUsage() {
   const [isAuditing, setIsAuditing] = useState(false);
@@ -20,14 +17,24 @@ export default function useStorageUsage() {
     setGlobalError(null);
 
     try {
-      // If isDeepAudit is true, we trigger the 'clean' query param
-      const publitioUrl = isDeepAudit
-        ? `${API_BASE}/api/getPublitioUsage?clean=true`
-        : `${API_BASE}/api/getPublitioUsage`;
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        setGlobalError("Admin session required for storage metrics.");
+        setLoading(false);
+        setIsAuditing(false);
+        return;
+      }
+
+      const headers = { Authorization: `Bearer ${token}` };
+      const publitioPath = isDeepAudit
+        ? "/api/getPublitioUsage?clean=true"
+        : "/api/getPublitioUsage";
 
       const [publitioRes, vimeoRes] = await Promise.all([
-        fetch(publitioUrl).then((r) => r.json()),
-        getVimeoUsageSafe(),
+        fetch(apiUrl(publitioPath), { headers })
+          .then((r) => r.json())
+          .catch(() => ({ success: false, error: "Publitio network error" })),
+        getVimeoUsageSafe(headers),
       ]);
 
       setData({
@@ -37,12 +44,7 @@ export default function useStorageUsage() {
         },
         vimeo: { ...vimeoRes, error: vimeoRes.success ? null : vimeoRes.error },
       });
-
-      if (isDeepAudit && publitioRes.success) {
-        console.log("Deep Audit: Ghost files purged successfully.");
-      }
-    } catch (err) {
-      console.log(err)
+    } catch {
       setGlobalError("Storage synchronization failed.");
     } finally {
       setLoading(false);
@@ -63,13 +65,12 @@ export default function useStorageUsage() {
   };
 }
 
-async function getVimeoUsageSafe() {
+async function getVimeoUsageSafe(headers) {
   try {
-    const res = await fetch(`${API_BASE}/api/getVimeoUsage`);
+    const res = await fetch(apiUrl("/api/getVimeoUsage"), { headers });
     const data = await res.json();
     return data.success ? data : { ...data, success: false, connected: false };
-  } catch (err) {
-    console.log(err)
+  } catch {
     return { success: false, connected: false, error: "Vimeo Network Error" };
   }
 }

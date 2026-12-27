@@ -1,485 +1,681 @@
-// src/pages/Work.jsx
-
-// src/pages/Work.jsx
-
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Play, Quote } from "lucide-react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Play,
+  RotateCcw,
+  Search,
+} from "lucide-react";
 
 import SmartVideo from "../components/SmartVideo";
+import PageHero from "../components/PageHero";
+import { getAspectCss, getOrientation } from "../utils/orientation.js";
+import Seo from "../components/Seo";
 import { getVideos } from "../firebase/uploadVideo.js";
-
-import aflluxeLogo from "../assets/trusted/AFLLUXE-04.png";
-import coloredBlackLogo from "../assets/trusted/Colored black.png";
-import expetHubLogo from "../assets/trusted/Expet hub-05.png";
-import newkrooLogo from "../assets/trusted/newkroo-logo-BBgxBlWa.png";
-import ziboraLogo from "../assets/trusted/Zibora LOGO-02.png";
-import zidexLogo from "../assets/trusted/zidex-logo-master.png";
+import { selectPublicVideos } from "../firebase/publicVideos.js";
+import {
+  filterProjects,
+  formatDuration,
+  sortProjects,
+} from "../utils/media.js";
 
 import "../styles/pages/work.css";
 
-const EASE = [0.16, 1, 0.3, 1];
+const PAGE_SIZE = 12;
+const EASE_OUT_EXPO = [0.16, 1, 0.3, 1];
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 36 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
-};
+/* ==========================================================================
+   Micro-interactions
+   ========================================================================== */
 
-const stagger = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
-};
+/* Words rise out of a mask one after another when they enter the viewport. */
+function Words({ text, delay = 0 }) {
+  const reduce = useReducedMotion();
+  const words = text.split(" ");
 
-const staggerItem = {
-  hidden: { opacity: 0, y: 22 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
-};
-
-const HERO_TAGS = ["Commercial", "Brand", "Motion", "Product", "Web", "Storytelling"];
-
-const TRUSTED_LOGOS = [
-  { name: "AFL Luxe", src: aflluxeLogo },
-  { name: "Colored Black", src: coloredBlackLogo },
-  { name: "ExPet Hub", src: expetHubLogo },
-  { name: "Newkroo", src: newkrooLogo },
-  { name: "Zibora", src: ziboraLogo },
-  { name: "Zidex", src: zidexLogo },
-];
-
-const TESTIMONIALS = [
-  { quote: "Exactly what we imagined.", client: "AFL Luxe", logo: aflluxeLogo },
-  { quote: "Our audience finally understood the product.", client: "Newkroo", logo: newkrooLogo },
-  { quote: "The quality exceeded expectations.", client: "Zibora", logo: ziboraLogo },
-];
-
-const STATS = [
-  { value: "500+", label: "Projects" },
-  { value: "50+", label: "Clients" },
-  { value: "4K", label: "Delivery" },
-];
-
-const EDIT_STAGES = ["Raw", "Color", "Motion", "Final"];
-const PROCESS_STAGES = ["Brief", "Storyboard", "Edit", "Delivery"];
-
-const MASONRY_SPANS = ["normal", "tall", "wide", "normal", "tall", "wide"];
-
-function sortNewestFirst(items) {
-  return [...items].sort((a, b) => {
-    const aTime = a?.createdAt?.seconds ?? Number(a?.year ?? 0);
-    const bTime = b?.createdAt?.seconds ?? Number(b?.year ?? 0);
-    return bTime - aTime;
-  });
+  return words.map((word, i) => (
+    <Fragment key={`${word}-${i}`}>
+      <span className="wk-word">
+        <motion.span
+          className="wk-word__inner"
+          initial={reduce ? false : { y: "110%" }}
+          whileInView={{ y: "0%" }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{
+            duration: 1,
+            ease: EASE_OUT_EXPO,
+            delay: delay + i * 0.07,
+          }}
+        >
+          {word}
+        </motion.span>
+      </span>
+      {i < words.length - 1 && " "}
+    </Fragment>
+  ));
 }
 
-function ProjectCard({ project, index, variant = "grid" }) {
-  const number = String(index + 1).padStart(2, "0");
+/* Gently pulls its child toward the cursor (mouse only). */
+function Magnetic({ children, strength = 0.3 }) {
+  const ref = useRef(null);
+
+  const handlePointerMove = (event) => {
+    const node = ref.current;
+    if (!node || event.pointerType !== "mouse") return;
+    const rect = node.getBoundingClientRect();
+    const x = (event.clientX - (rect.left + rect.width / 2)) * strength;
+    const y = (event.clientY - (rect.top + rect.height / 2)) * strength;
+    node.style.setProperty("--mx", `${x.toFixed(2)}px`);
+    node.style.setProperty("--my", `${y.toFixed(2)}px`);
+  };
+
+  const handlePointerLeave = () => {
+    ref.current?.style.setProperty("--mx", "0px");
+    ref.current?.style.setProperty("--my", "0px");
+  };
 
   return (
-    <motion.div
-      className={`work-card work-card--${variant}`}
-      variants={staggerItem}
+    <span
+      ref={ref}
+      className="wk-magnet"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
     >
-      <Link to={`/work/${project.id}`} className="work-card__link" aria-label={project.title || "View project"}>
-        <div className="work-card__media">
-          <SmartVideo project={project} className="work-card__video" />
-          <div className="work-card__overlay" />
-
-          <div className="work-card__top">
-            <span className="work-card__category">{project.category || "Selected Work"}</span>
-            {project.resolution && <span className="work-card__meta mono">{project.resolution}</span>}
-          </div>
-
-          <span className="work-card__play" aria-hidden="true">
-            <Play size={16} strokeWidth={0} fill="currentColor" />
-          </span>
-
-          <div className="work-card__bottom">
-            <div className="work-card__info">
-              <h3 className="work-card__title">{project.title || `Project ${number}`}</h3>
-
-              <div className="work-card__details mono">
-                {project.client && <span>{project.client}</span>}
-                {project.duration && <span>{project.duration}</span>}
-              </div>
-            </div>
-
-            <span className="work-card__arrow" aria-hidden="true">
-              <ArrowUpRight size={16} strokeWidth={1.8} />
-            </span>
-          </div>
-        </div>
-      </Link>
-    </motion.div>
+      {children}
+    </span>
   );
 }
 
+/* Label that rolls up to a second copy on hover. The copy is hidden from screen readers. */
+function Roll({ children }) {
+  return (
+    <span className="wk-roll">
+      <span className="wk-roll__track">
+        <span className="wk-roll__item">{children}</span>
+        <span className="wk-roll__item" aria-hidden="true">
+          {children}
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function FilterButton({ active, pillId, onClick, children }) {
+  return (
+    <button
+      type="button"
+      className={`work-filter-btn ${active ? "is-active" : ""}`}
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      {active && (
+        <motion.span
+          layoutId={pillId}
+          className="work-filter-btn__pill"
+          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+        />
+      )}
+      <span className="work-filter-btn__label">
+        <Roll>{children}</Roll>
+      </span>
+    </button>
+  );
+}
+
+/* ==========================================================================
+   Project card
+   ========================================================================== */
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 56, filter: "blur(10px)" },
+  show: (order) => ({
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: {
+      duration: 0.9,
+      ease: EASE_OUT_EXPO,
+      delay: (order % 6) * 0.07,
+    },
+  }),
+  exit: { opacity: 0, scale: 0.96, transition: { duration: 0.25 } },
+};
+
+function WorkCard({ project, index, order, reduce }) {
+  const cardRef = useRef(null);
+  const number = String(index + 1).padStart(2, "0");
+  const durationLabel = formatDuration(project.duration);
+  const title = project.title || `Untitled Film ${number}`;
+
+  /* Cursor-driven spotlight and subtle 3D tilt (mouse only). */
+  const handlePointerMove = (event) => {
+    const node = cardRef.current;
+    if (!node || event.pointerType !== "mouse") return;
+    const rect = node.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    node.style.setProperty("--sx", `${(px * 100).toFixed(1)}%`);
+    node.style.setProperty("--sy", `${(py * 100).toFixed(1)}%`);
+    node.style.setProperty("--ry", `${((px - 0.5) * 7).toFixed(2)}deg`);
+    node.style.setProperty("--rx", `${((0.5 - py) * 5).toFixed(2)}deg`);
+  };
+
+  const handlePointerLeave = () => {
+    const node = cardRef.current;
+    if (!node) return;
+    node.style.setProperty("--rx", "0deg");
+    node.style.setProperty("--ry", "0deg");
+  };
+
+  return (
+    <motion.article
+      ref={cardRef}
+      className="work-card"
+      data-orientation={getOrientation(project)}
+      variants={cardVariants}
+      custom={order}
+      initial={reduce ? "show" : "hidden"}
+      whileInView="show"
+      viewport={{ once: true, amount: 0.12 }}
+      exit="exit"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
+      <Link
+        to={`/work/${project.id}`}
+        className="work-card__link"
+        aria-label={`Watch ${title}`}
+      >
+        <div
+          className="work-card__media"
+          style={{ aspectRatio: getAspectCss(project) }}
+        >
+          <SmartVideo
+            project={project}
+            posterOnly
+            className="work-card__poster"
+          />
+
+          <span className="work-card__sheen" aria-hidden="true" />
+          <span className="work-card__spot" aria-hidden="true" />
+
+          <span className="work-card__index mono">{number}</span>
+          {durationLabel && (
+            <span className="work-card__duration mono">{durationLabel}</span>
+          )}
+
+          <span className="work-card__play" aria-hidden="true">
+            <Play size={15} fill="currentColor" />
+          </span>
+        </div>
+
+        <div className="work-card__body">
+          <div className="work-card__title-row">
+            <h3 className="work-card__title">
+              <span className="work-card__title-text">{title}</span>
+            </h3>
+            <ArrowUpRight
+              size={17}
+              className="work-card__arrow"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="work-card__meta">
+            {project.category && <span>{project.category}</span>}
+            {(project.client || project.clientName) && (
+              <span>{project.client || project.clientName}</span>
+            )}
+            {project.resolution && (
+              <span className="mono">{project.resolution}</span>
+            )}
+          </div>
+        </div>
+      </Link>
+    </motion.article>
+  );
+}
+
+/* ==========================================================================
+   Page
+   ========================================================================== */
+
 export default function Work() {
-  const shouldReduceMotion = useReducedMotion();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCategory = searchParams.get("category") || "All";
+  const reduce = useReducedMotion();
 
   const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState("All");
+  const [status, setStatus] = useState("loading");
+  const [activeCategory, setActiveCategory] = useState(initialCategory);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState("newest");
+  const [format, setFormat] = useState(searchParams.get("format") || "all");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function load() {
-      try {
-        const result = await getVideos();
-        if (!controller.signal.aborted) {
-          setVideos(Array.isArray(result) ? result : []);
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error("Work video load failed:", error);
-          setVideos([]);
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
+  const loadArchive = useCallback(async () => {
+    setStatus("loading");
+    try {
+      const result = await getVideos();
+      setVideos(selectPublicVideos(result, "work"));
+      setStatus("ready");
+    } catch (error) {
+      console.error("Work video load failed:", error);
+      setVideos([]);
+      setStatus("error");
     }
-
-    load();
-    return () => controller.abort();
   }, []);
 
-  const ordered = useMemo(() => sortNewestFirst(videos), [videos]);
+  useEffect(() => {
+    loadArchive();
+  }, [loadArchive]);
 
-  const heroProject = ordered[0] || null;
-  const ctaProject = ordered[1] || ordered[0] || null;
-  const featuredProjects = ordered.slice(0, 6);
-  const highlightProject = ordered[0] || null;
-  const editShowcaseProject = ordered[2] || ordered[0] || null;
+  useEffect(() => {
+    const paramCat = searchParams.get("category");
+    if (paramCat) setActiveCategory(paramCat);
+  }, [searchParams]);
 
-  /* Categories derived from real fetched data, so every filter chip
-     shown is guaranteed to actually return results. */
+  const ordered = useMemo(() => sortProjects(videos, "newest"), [videos]);
+
   const categories = useMemo(() => {
     const unique = Array.from(
-      new Set(ordered.map((p) => p.category).filter(Boolean))
+      new Set(ordered.map((project) => project.category).filter(Boolean)),
     );
     return ["All", ...unique];
   }, [ordered]);
 
-  const filteredProjects = useMemo(() => {
-    if (activeCategory === "All") return ordered;
-    return ordered.filter((p) => p.category === activeCategory);
-  }, [ordered, activeCategory]);
+  const safeActiveCategory = categories.includes(activeCategory)
+    ? activeCategory
+    : "All";
 
-  const viewport = { once: true, margin: "-100px" };
-  const motionProps = shouldReduceMotion
-    ? {}
-    : { initial: "hidden", whileInView: "show", viewport };
+  const filteredProjects = useMemo(
+    () =>
+      filterProjects(ordered, {
+        category: safeActiveCategory,
+        query: searchQuery,
+        sort: sortOrder,
+        format,
+      }),
+    [ordered, safeActiveCategory, searchQuery, sortOrder, format],
+  );
+
+  const availableFormats = useMemo(
+    () => new Set(ordered.map((project) => getOrientation(project))),
+    [ordered],
+  );
+
+  const heroFilm = useMemo(
+    () =>
+      ordered.find((p) => p.thumbnail && getOrientation(p) === "landscape") ||
+      ordered[0] ||
+      null,
+    [ordered],
+  );
+
+  // Keep each format in its own archive rhythm without changing the source ratio.
+  const groups = useMemo(() => {
+    const byOrientation = {
+      landscape: [],
+      portrait: [],
+      square: [],
+    };
+    filteredProjects.slice(0, visibleCount).forEach((project) => {
+      byOrientation[getOrientation(project)].push(project);
+    });
+    return [
+      { key: "landscape", label: "Widescreen", items: byOrientation.landscape },
+      { key: "portrait", label: "Vertical", items: byOrientation.portrait },
+      { key: "square", label: "Square", items: byOrientation.square },
+    ].filter((group) => group.items.length > 0);
+  }, [filteredProjects, visibleCount]);
+
+  const hasActiveFilters =
+    safeActiveCategory !== "All" ||
+    searchQuery.trim().length > 0 ||
+    format !== "all" ||
+    sortOrder !== "newest";
+
+  const countLabel =
+    status === "loading"
+      ? "—"
+      : `${filteredProjects.length} ${filteredProjects.length === 1 ? "project" : "projects"}`;
+
+  const handleCategoryChange = (category) => {
+    setActiveCategory(category);
+    setVisibleCount(PAGE_SIZE);
+    const nextParams = new URLSearchParams(searchParams);
+    if (category === "All") nextParams.delete("category");
+    else nextParams.set("category", category);
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleFormatChange = (next) => {
+    setFormat(next);
+    setVisibleCount(PAGE_SIZE);
+    const nextParams = new URLSearchParams(searchParams);
+    if (next === "all") nextParams.delete("format");
+    else nextParams.set("format", next);
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const resetFilters = () => {
+    setFormat("all");
+    setActiveCategory("All");
+    setSearchQuery("");
+    setSortOrder("newest");
+    setVisibleCount(PAGE_SIZE);
+    setSearchParams({}, { replace: true });
+  };
 
   return (
-    <main className="work-page">
-      {/* ============================================================
-          1 — HERO (dark, video)
-      ============================================================ */}
+    <div className="work-page">
+      <Seo
+        title="Work — Big Day"
+        description="Browse published films, campaign edits, and post-production projects by Big Day."
+      />
 
-      <section className="work-hero theme-dark" data-theme="dark">
-        {!loading && (
-          <div className="work-hero__media">
-            <SmartVideo project={heroProject} className="work-hero__video" />
-            <div className="work-hero__overlay" />
+      {/* ============================================================
+          1. FEATURED FILM
+      ============================================================ */}
+      <PageHero
+        theme="light"
+        kicker="Selected archive"
+        title={
+          <>
+            <Words text="Stories people" />{" "}
+            <em className="wk-hero-em">remember.</em>
+          </>
+        }
+        lead="Published video projects, campaign films, and short-form edits shaped around narrative clarity and pacing."
+        film={heroFilm}
+        status={status}
+        filmLabel="Latest film"
+      >
+        <Magnetic>
+          <a href="#work-archive" className="btn btn-primary">
+            <Roll>{`Browse All ${ordered.length > 0 ? `${ordered.length} Films` : "Films"}`}</Roll>
+            <ArrowRight size={15} aria-hidden="true" />
+          </a>
+        </Magnetic>
+        <Magnetic>
+          <Link to="/contact" className="btn btn-secondary">
+            <Roll>Start a Project</Roll>
+          </Link>
+        </Magnetic>
+      </PageHero>
+
+      {/* ============================================================
+          2. ARCHIVE DISCOVERY GRID (Light)
+      ============================================================ */}
+      <section
+        id="work-archive"
+        className="work-archive"
+        data-theme="light"
+        aria-labelledby="archive-heading"
+      >
+        <header className="work-archive__header">
+          <div>
+            <p className="eyebrow">Film Archive</p>
+            <h2 id="archive-heading">
+              <Words text="Explore the" />{" "}
+              <em>
+                <Words text="work." delay={0.2} />
+              </em>
+            </h2>
           </div>
-        )}
 
-        <div className="work-hero__glow" aria-hidden="true" />
-
-        <div className="container work-hero__inner">
-          <motion.div
-            variants={stagger}
-            initial={shouldReduceMotion ? false : "hidden"}
-            animate={shouldReduceMotion ? undefined : "show"}
-          >
-            <motion.span className="eyebrow" variants={staggerItem}>
-              Work
+          <span className="work-archive__count mono" aria-live="polite">
+            <motion.span
+              key={countLabel}
+              className="work-archive__count-value"
+              initial={reduce ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+            >
+              {countLabel}
             </motion.span>
+          </span>
+        </header>
 
-            <motion.h1 className="work-hero__title" variants={staggerItem}>
-              Stories people <span className="gradient-text">remember.</span>
-            </motion.h1>
-
-            <motion.p className="work-hero__text" variants={staggerItem}>
-              A collection of films, brands, and digital experiences created
-              for ambitious companies.
-            </motion.p>
-
-            <motion.div className="work-hero__actions" variants={staggerItem}>
-              <a href="#featured-work" className="btn btn-primary btn-lg">
-                Explore Projects
-                <ArrowRight size={16} strokeWidth={2} />
-              </a>
-
-              <Link to="/contact" className="btn btn-secondary btn-lg">
-                Start a Project
-              </Link>
-            </motion.div>
-
-            <motion.div className="work-hero__tags" variants={stagger}>
-              {HERO_TAGS.map((tag) => (
-                <motion.span className="work-hero__tag" key={tag} variants={staggerItem}>
-                  {tag}
-                </motion.span>
-              ))}
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          2 — FEATURED WORK (light, masonry)
-      ============================================================ */}
-
-      <section id="featured-work" className="section work-featured theme-light" data-theme="light">
-        <div className="container">
-          <motion.div className="work-featured__head" variants={fadeUp} {...motionProps}>
-            <span className="eyebrow">Featured Work</span>
-            <span className="work-featured__count mono">
-              {loading ? "—" : `${featuredProjects.length} Selected Projects`}
-            </span>
-          </motion.div>
-
-          <motion.div className="work-featured__grid" variants={stagger} {...motionProps}>
-            {loading ? (
-              <div className="work-empty">Loading projects…</div>
-            ) : featuredProjects.length ? (
-              featuredProjects.map((project, index) => (
-                <div
-                  key={project.id}
-                  className={`work-featured__cell work-featured__cell--${MASONRY_SPANS[index % MASONRY_SPANS.length]}`}
-                >
-                  <ProjectCard project={project} index={index} variant="featured" />
-                </div>
-              ))
-            ) : (
-              <div className="work-empty">New work is currently in production.</div>
-            )}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          3 — FILTER + PORTFOLIO GRID (dark)
-      ============================================================ */}
-
-      <section className="section work-grid-section theme-dark" data-theme="dark">
-        <div className="container">
-          <motion.div className="work-grid__head" variants={fadeUp} {...motionProps}>
-            <span className="eyebrow">Portfolio</span>
-            <span className="work-grid__count mono">
-              {loading ? "—" : `${filteredProjects.length} Projects`}
-            </span>
-          </motion.div>
-
+        <div className="work-controls">
           {categories.length > 1 && (
-            <motion.div className="work-filter" variants={stagger} {...motionProps}>
+            <div
+              className="work-filters"
+              role="group"
+              aria-label="Filter by category"
+            >
               {categories.map((category) => (
-                <motion.button
-                  type="button"
+                <FilterButton
                   key={category}
-                  className={[
-                    "work-filter__chip",
-                    activeCategory === category ? "is-active" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  onClick={() => setActiveCategory(category)}
-                  variants={staggerItem}
+                  pillId="wk-cat-pill"
+                  active={safeActiveCategory === category}
+                  onClick={() => handleCategoryChange(category)}
                 >
                   {category}
-                </motion.button>
+                </FilterButton>
               ))}
-            </motion.div>
+            </div>
           )}
 
-          <motion.div className="work-grid" variants={stagger} {...motionProps}>
-            {loading ? (
-              <div className="work-empty">Loading projects…</div>
-            ) : filteredProjects.length ? (
-              filteredProjects.map((project, index) => (
-                <ProjectCard key={project.id} project={project} index={index} variant="grid" />
-              ))
-            ) : (
-              <div className="work-empty">No projects in this category yet.</div>
+          {availableFormats.size > 1 && (
+            <div
+              className="work-filters work-filters--format"
+              role="group"
+              aria-label="Filter by format"
+            >
+              {[
+                ["all", "All formats"],
+                ...[
+                  ["landscape", "Widescreen"],
+                  ["portrait", "Vertical"],
+                  ["square", "Square"],
+                ].filter(([value]) => availableFormats.has(value)),
+              ].map(([value, label]) => (
+                <FilterButton
+                  key={value}
+                  pillId="wk-fmt-pill"
+                  active={format === value}
+                  onClick={() => handleFormatChange(value)}
+                >
+                  {label}
+                </FilterButton>
+              ))}
+            </div>
+          )}
+
+          <div className="work-tools">
+            <div className="work-search" role="search">
+              <Search
+                size={15}
+                className="work-search__icon"
+                aria-hidden="true"
+              />
+              <label htmlFor="work-search" className="work-sr-only">
+                Search projects
+              </label>
+              <input
+                id="work-search"
+                type="search"
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setVisibleCount(PAGE_SIZE);
+                }}
+                placeholder="Search title, client, category or tag"
+              />
+            </div>
+
+            <div className="work-sort">
+              <label htmlFor="work-sort" className="mono">
+                Sort
+              </label>
+              <select
+                id="work-sort"
+                value={sortOrder}
+                onChange={(event) => setSortOrder(event.target.value)}
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="featured">Featured first</option>
+                <option value="title">Title A–Z</option>
+              </select>
+            </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="work-reset-btn"
+                onClick={resetFilters}
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <Roll>Reset</Roll>
+              </button>
             )}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          4 — SELECTED PROJECT HIGHLIGHT (light)
-      ============================================================ */}
-
-      {highlightProject && (
-        <section className="work-highlight theme-light" data-theme="light">
-          <div className="work-highlight__media">
-            <SmartVideo project={highlightProject} className="work-highlight__video" />
-            <div className="work-highlight__overlay" />
           </div>
-
-          <div className="container work-highlight__inner">
-            <motion.div variants={stagger} {...motionProps}>
-              <motion.span className="eyebrow work-highlight__eyebrow" variants={staggerItem}>
-                Featured Case Study
-              </motion.span>
-
-              <motion.h2 className="work-highlight__title" variants={staggerItem}>
-                {highlightProject.title || "Selected Work"}
-              </motion.h2>
-
-              {highlightProject.description && (
-                <motion.p className="work-highlight__text" variants={staggerItem}>
-                  {highlightProject.description}
-                </motion.p>
-              )}
-
-              <motion.div className="work-highlight__actions" variants={staggerItem}>
-                <a href={highlightProject.url} target="_blank" rel="noreferrer" className="btn btn-primary">
-                  Watch Film
-                  <Play size={14} strokeWidth={0} fill="currentColor" />
-                </a>
-
-                <Link to={`/work/${highlightProject.id}`} className="btn btn-secondary">
-                  Read Case Study
-                </Link>
-              </motion.div>
-            </motion.div>
-          </div>
-        </section>
-      )}
-
-      {/* ============================================================
-          5 — BEHIND THE EDIT (dark)
-      ============================================================ */}
-
-      <section className="section work-edit theme-dark" data-theme="dark">
-        <div className="container">
-          <motion.span className="eyebrow" variants={fadeUp} {...motionProps}>
-            Behind The Edit
-          </motion.span>
-
-          <motion.div className="work-edit__timeline" variants={stagger} {...motionProps}>
-            <span className="work-edit__line" aria-hidden="true" />
-
-            {EDIT_STAGES.map((stage, index) => (
-              <motion.div className="work-edit__stage" key={stage} variants={staggerItem}>
-                <span className="work-edit__dot" aria-hidden="true" />
-                <span className="work-edit__number mono">0{index + 1}</span>
-                <span className="work-edit__label">{stage}</span>
-              </motion.div>
-            ))}
-          </motion.div>
-
-          {editShowcaseProject && (
-            <motion.div className="work-edit__media" variants={fadeUp} {...motionProps}>
-              <SmartVideo project={editShowcaseProject} className="work-media" />
-            </motion.div>
-          )}
-        </div>
-      </section>
-
-      {/* ============================================================
-          6 — CLIENT RESULTS (light)
-      ============================================================ */}
-
-      <section className="section work-results theme-light" data-theme="light">
-        <div className="container">
-          <motion.span className="eyebrow" variants={fadeUp} {...motionProps}>
-            Client Results
-          </motion.span>
-
-          <motion.div className="work-results__grid" variants={stagger} {...motionProps}>
-            {TESTIMONIALS.map((item) => (
-              <motion.figure className="work-results__card" key={item.client} variants={staggerItem}>
-                <Quote size={22} strokeWidth={1.6} className="work-results__quote-icon" aria-hidden="true" />
-                <blockquote>&ldquo;{item.quote}&rdquo;</blockquote>
-
-                <figcaption>
-                  <img src={item.logo} alt={item.client} className="work-results__logo" />
-                </figcaption>
-              </motion.figure>
-            ))}
-          </motion.div>
-
-          <motion.div className="work-results__stats" variants={stagger} {...motionProps}>
-            {STATS.map((stat) => (
-              <motion.div className="work-results__stat" key={stat.label} variants={staggerItem}>
-                <span className="work-results__stat-value gradient-text">{stat.value}</span>
-                <span className="work-results__stat-label">{stat.label}</span>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          7 — LOGO WALL (dark)
-      ============================================================ */}
-
-      <section className="work-logos theme-dark" data-theme="dark">
-        <div className="container">
-          <motion.span className="eyebrow work-logos__label" variants={fadeUp} {...motionProps}>
-            Worked With
-          </motion.span>
         </div>
 
-        <div className="work-logos__marquee">
-          <div className="work-logos__track">
-            {[...TRUSTED_LOGOS, ...TRUSTED_LOGOS].map((logo, index) => (
-              <div className="work-logos__item" key={`${logo.name}-${index}`}>
-                <img src={logo.src} alt={logo.name} className="work-logos__logo" loading="lazy" />
+        {status === "loading" && (
+          <div
+            className="work-grid work-grid--skeleton"
+            aria-label="Loading projects"
+          >
+            {[1, 2, 3, 4, 5, 6].map((slot) => (
+              <div className="work-card" key={slot} style={{ "--n": slot - 1 }}>
+                <div className="work-card__media vf-skeleton" />
+                <div className="work-card__body">
+                  <div className="work-skeleton-line vf-skeleton" />
+                  <div className="work-skeleton-line work-skeleton-line--short vf-skeleton" />
+                </div>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        )}
 
-      {/* ============================================================
-          8 — PROCESS STRIP (light)
-      ============================================================ */}
-
-      <section className="work-process theme-light" data-theme="light">
-        <div className="container">
-          <motion.div className="work-process__row" variants={stagger} {...motionProps}>
-            {PROCESS_STAGES.map((stage, index) => (
-              <motion.div className="work-process__stage" key={stage} variants={staggerItem}>
-                <span>{stage}</span>
-                {index < PROCESS_STAGES.length - 1 && (
-                  <ArrowRight size={16} strokeWidth={1.8} className="work-process__arrow" aria-hidden="true" />
-                )}
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          9 — FINAL CTA (dark, video)
-      ============================================================ */}
-
-      <section className="work-cta theme-dark" data-theme="dark">
-        {!loading && (
-          <div className="work-cta__media">
-            <SmartVideo project={ctaProject} className="work-cta__video" />
-            <div className="work-cta__overlay" />
+        {status === "error" && (
+          <div className="work-state-box" role="alert">
+            <h3>Published work could not be loaded.</h3>
+            <p>
+              Please check your network connection and try refreshing the
+              archive.
+            </p>
+            <Magnetic>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={loadArchive}
+              >
+                <Roll>Try Again</Roll>
+              </button>
+            </Magnetic>
           </div>
         )}
 
-        <motion.div className="container work-cta__inner" variants={stagger} {...motionProps}>
-          <motion.h2 className="work-cta__title" variants={staggerItem}>
-            Ready to create something memorable?
-          </motion.h2>
+        {status === "ready" && filteredProjects.length === 0 && (
+          <div className="work-state-box">
+            <h3>
+              {ordered.length === 0
+                ? "No published films yet."
+                : "No projects match your current filters."}
+            </h3>
+            <p>
+              {ordered.length === 0
+                ? "Active videos in the archive will appear here automatically."
+                : "Try clearing the search query or selecting another category."}
+            </p>
+            {hasActiveFilters && (
+              <Magnetic>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={resetFilters}
+                >
+                  <Roll>Clear Filters</Roll>
+                </button>
+              </Magnetic>
+            )}
+          </div>
+        )}
 
-          <motion.div variants={staggerItem}>
-            <Link to="/contact" className="btn btn-primary btn-lg">
-              Start a Project
-              <ArrowRight size={16} strokeWidth={2} />
-            </Link>
-          </motion.div>
-        </motion.div>
+        {status === "ready" && groups.length > 0 && (
+          <>
+            {groups.map((group) => (
+              <div className="work-group" key={group.key}>
+                {groups.length > 1 && (
+                  <h3 className="work-group__label mono">
+                    {group.label}{" "}
+                    <span>{String(group.items.length).padStart(2, "0")}</span>
+                  </h3>
+                )}
+                <div className={`work-grid work-grid--${group.key}`}>
+                  <AnimatePresence>
+                    {group.items.map((project, order) => (
+                      <WorkCard
+                        key={project.id}
+                        project={project}
+                        index={filteredProjects.indexOf(project)}
+                        order={order}
+                        reduce={reduce}
+                      />
+                    ))}
+                  </AnimatePresence>
+                </div>
+              </div>
+            ))}
+
+            {filteredProjects.length > visibleCount && (
+              <div className="work-load-more">
+                <Magnetic>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  >
+                    <Roll>{`Load more films (${filteredProjects.length - visibleCount} remaining)`}</Roll>
+                  </button>
+                </Magnetic>
+              </div>
+            )}
+          </>
+        )}
       </section>
-    </main>
+
+      {/* ============================================================
+          3. CLOSING CTA (Dark)
+      ============================================================ */}
+      <section className="work-closing" data-theme="dark">
+        <div className="work-closing__inner">
+          <div>
+            <p className="work-closing__eyebrow">
+              <span aria-hidden="true" /> Collaborate
+            </p>
+            <h2>
+              <Words text="Ready to shape your" />
+              <br />
+              <em>
+                <Words text="next film?" delay={0.25} />
+              </em>
+            </h2>
+          </div>
+
+          <div className="work-closing__cta">
+            <Magnetic>
+              <Link to="/contact" className="btn btn-primary btn-lg">
+                <Roll>Start a project</Roll>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            </Magnetic>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

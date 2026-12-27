@@ -1,4 +1,4 @@
-
+﻿
 
 // src/components/home/HomeHero.jsx
 // src/components/home/HomeHero.jsx
@@ -51,13 +51,6 @@ const TRUSTED_LOGOS = [
   },
 ];
 
-const PARTICLES = Array.from({ length: 10 }, (_, index) => ({
-  id: index,
-  left: `${index * 10 + 5}%`,
-  delay: `${index * 0.7}s`,
-  duration: `${12 + (index % 5)}s`,
-}));
-
 const fadeUp = {
   hidden: {
     opacity: 0,
@@ -97,32 +90,9 @@ export default function HomeHero({
           <div className="home-hero__overlay" />
           <div className="home-hero__vignette" />
 
-          <div className="home-hero__light home-hero__light--one" />
-          <div className="home-hero__light home-hero__light--two" />
-
           <div className="home-hero__grain" />
         </div>
       )}
-
-
-      {/* FLOATING AMBIENT ELEMENTS */}
-
-      <div
-        className="home-hero__particles"
-        aria-hidden="true"
-      >
-        {PARTICLES.map((particle) => (
-          <span
-            key={particle.id}
-            className="home-hero__particle"
-            style={{
-              left: particle.left,
-              animationDelay: particle.delay,
-              animationDuration: particle.duration,
-            }}
-          />
-        ))}
-      </div>
 
 
       {/* HERO CONTENT */}
@@ -147,7 +117,7 @@ export default function HomeHero({
             className="eyebrow home-hero__eyebrow"
             variants={fadeUp}
           >
-            Big Day Studio
+            Big Day — Video Editing & Post-Production
           </motion.span>
 
 
@@ -155,9 +125,9 @@ export default function HomeHero({
  className="home-hero__title"
  variants={fadeUp}
 >
- Complex ideas deserve clear{" "}
+ Stories deserve a considered cut{" "}
  <span className="gradient-text">
- communication.
+ and a lasting frame.
  </span>
 </motion.h1>
 
@@ -166,8 +136,8 @@ export default function HomeHero({
             className="home-hero__description"
             variants={fadeUp}
           >
-            We help ambitious companies communicate ideas people
-            understand through strategy, design, and visual storytelling.
+            Editorial video, brand films and short-form content shaped with
+            rhythm, clarity and care — from the first assembly to final delivery.
           </motion.p>
 
 
@@ -246,15 +216,15 @@ export default function HomeHero({
           <div className="home-hero__visual-card">
 
             <span>
-              Strategy
+              Commercial Editing
             </span>
 
             <span>
-              Design
+              Short-form
             </span>
 
             <span>
-              Storytelling
+              Motion & Finishing
             </span>
 
           </div>

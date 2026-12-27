@@ -1,169 +1,169 @@
-/* src/styles/components/smart-video.css */
-
 /* ==========================================================================
-   SMART VIDEO
-   BigDay Cinematic Video Component
+   smart-video.css — Container-filling media presentation
    ========================================================================== */
-
 
 .smart-video {
   position: relative;
   width: 100%;
   height: 100%;
+  min-height: 0;
   overflow: hidden;
+  background: var(--ink-elevated);
 }
 
-
-/* Video + iframe base */
-
-.smart-video__media {
-  position: absolute;
-  inset: 0;
-
+.smart-video--empty,
+.smart-video__fallback {
   width: 100%;
   height: 100%;
+  background: linear-gradient(135deg, #090e1a 0%, #11192c 100%);
+}
 
+.smart-video__media,
+.smart-video__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: center;
-
   border: 0;
   display: block;
 }
 
-
-/* MP4 video */
-
-video.smart-video__media {
-  background: #000;
+.smart-video__media {
+  opacity: 0;
+  transition: opacity 0.55s var(--ease-editorial, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
+.smart-video__media.is-loaded {
+  opacity: 1;
+}
 
-/* Vimeo iframe fix */
+.smart-video__poster {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.55s var(--ease-editorial, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.smart-video__poster.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.smart-video__play-btn {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(4, 6, 11, 0.72);
+  color: #ffffff;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  transition: transform 0.25s var(--ease-editorial, ease),
+    background-color 0.25s var(--ease-editorial, ease),
+    border-color 0.25s var(--ease-editorial, ease);
+}
+
+.smart-video__play-btn:hover,
+.smart-video__play-btn:focus-visible {
+  background: var(--brand-blue, #2563eb);
+  border-color: var(--brand-blue-soft, #60a5fa);
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.smart-video__error {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(4, 6, 11, 0.74);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.resilient-video__error {
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  background: #090a09;
+  color: var(--paper-text-muted, #b5b4ac);
+  text-align: center;
+}
+
+.resilient-video__error button {
+  justify-self: center;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--paper-text, #f4f2ed);
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.safe-thumbnail--empty {
+  background: linear-gradient(135deg, #090e1a 0%, #11192c 100%);
+}
 
 iframe.smart-video__media {
   pointer-events: none;
 }
 
-
-/* Loading state */
-
 .smart-video__loader {
   position: absolute;
   inset: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  background:
-    linear-gradient(
-      135deg,
-      rgba(255,255,255,.05),
-      rgba(255,255,255,.01)
-    );
-
   z-index: 2;
-
-  transition:
-    opacity .5s ease,
-    visibility .5s ease;
+  background: rgba(9, 14, 26, 0.72);
+  pointer-events: none;
 }
-
-
-.smart-video__loader--hide {
-  opacity: 0;
-  visibility: hidden;
-}
-
-
-/* shimmer */
 
 .smart-video__shimmer {
   width: 100%;
   height: 100%;
-
-  background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(255,255,255,.08),
-      transparent
-    );
-
-  animation: smart-video-loading 1.8s infinite;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+  animation: smart-video-loading 1.8s ease-in-out infinite;
 }
 
-
 @keyframes smart-video-loading {
-
   from {
     transform: translateX(-100%);
   }
-
   to {
     transform: translateX(100%);
   }
-
 }
 
-
-/* ==========================================================================
-   HERO / FULL SCREEN VIDEO SUPPORT
-   ========================================================================== */
-
-
-.smart-video--fullscreen {
-
-  height: 100vh;
-  min-height: 700px;
-
-}
-
-
-.smart-video--fullscreen 
-.smart-video__media {
-
-  object-fit: cover;
-
-}
-
-
-
-/* ==========================================================================
-   MOBILE
-   ========================================================================== */
-
-
-@media(max-width:768px){
-
-  .smart-video {
-
-    min-height: 420px;
-
+@media (prefers-reduced-motion: reduce) {
+  .smart-video__shimmer {
+    animation: none;
   }
 
-
-  .smart-video__media {
-
-    object-fit: cover;
-
+  .smart-video__media,
+  .smart-video__poster,
+  .smart-video__play-btn {
+    transition: none;
   }
-
-}
-
-
-
-/* ==========================================================================
-   DESKTOP CINEMATIC HEIGHT
-   ========================================================================== */
-
-
-@media(min-width:1025px){
-
-  .smart-video {
-
-    min-height: 700px;
-
-  }
-
 }

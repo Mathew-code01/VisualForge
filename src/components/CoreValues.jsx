@@ -26,7 +26,8 @@ const CoreValues = () => {
     <div className="core-values container">
       <h2 className="cv-title">What We Do</h2>
       <p className="cv-subtitle">
-        The foundation of our creative process — blending visuals, design, and storytelling.
+        The foundation of our creative process — blending visuals, design, and
+        storytelling.
       </p>
 
       <div className="cv-grid">

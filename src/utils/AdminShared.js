@@ -51,13 +51,6 @@ export const WEBSITE_SECTIONS = [
   },
 ];
 
-export function getSectionPositions(sectionId) {
-  const section = WEBSITE_SECTIONS.find(
-    (item) => item.id === sectionId
-  );
-
-  return section?.positions || [];
-}
 
 export const CATEGORIES = [
   "Video Editing",

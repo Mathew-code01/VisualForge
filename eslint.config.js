@@ -15,7 +15,7 @@ export default defineConfig([
     ],
     languageOptions: {
       ecmaVersion: 2020,
-      globals: globals.browser,
+      globals: { ...globals.browser, __VF_BUILD__: "readonly", __VF_BRANCH__: "readonly" },
       parserOptions: {
         ecmaVersion: "latest",
         ecmaFeatures: { jsx: true },
@@ -23,12 +23,14 @@ export default defineConfig([
       },
     },
     rules: {
-      "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]" }],
+      // Framer Motion's lowercase `motion.*` namespace is referenced from JSX tags,
+      // which core no-unused-vars does not count without eslint-plugin-react.
+      "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]|^motion$" }],
     },
   },
   // NODE override for server files
   {
-    files: ["server/**/*.js"],
+    files: ["server/**/*.js", "tests/**/*.js", "qa/**/*.js", "vite.config.js"],
     languageOptions: {
       globals: globals.node,
       parserOptions: {

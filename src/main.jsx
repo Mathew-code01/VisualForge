@@ -1,71 +1,136 @@
-// src/main.jsx
-// src/main.jsx
-import { StrictMode } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import "./styles/globals.css";
 import "./styles/theme.css";
 import "./styles/layout.css";
+import "./styles/cinematic-refinement.css";
 
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
-
-import AdminVideos from "./pages/AdminVideos";
 import MainLayout from "./layouts/MainLayout";
-import Home from "./pages/Home";
-import Services from "./pages/Services";
-import Work from "./pages/Work";
-import Insights from "./pages/Insights";
-import WorkDetail from "./pages/WorkDetail";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import NotFound from "./pages/NotFound";
-import ScrollToTop from "./components/ScrollToTop";
-import AdminUpload from "./pages/AdminUpload";
-import ProtectedRouteWrapper from "./components/ProtectedRouteWrapper"; // ✅ import wrapper
-import AdminLogin from "./pages/AdminLogin";
-import ServicesConnection from "./components/services/ServicesConnection";
+import ProtectedRouteWrapper from "./components/ProtectedRouteWrapper";
+import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
+import RouteLoadingOverlay from "./components/layout/RouteLoadingOverlay.jsx";
+import "./styles/route-loading.css";
+
+if (
+  import.meta.env.DEV &&
+  import.meta.env.VITE_SHOW_BUILD_BADGE === "true" &&
+  typeof document !== "undefined"
+) {
+  const badge = document.createElement("div");
+  badge.id = "vf-build-badge";
+  badge.textContent = `VisualForge · ${__VF_BRANCH__} @ ${__VF_BUILD__}`;
+  badge.setAttribute("aria-hidden", "true");
+  badge.style.cssText =
+    "position:fixed;left:8px;bottom:8px;z-index:2147483647;font:11px/1.2 ui-monospace,Menlo,Consolas,monospace;padding:4px 8px;background:rgba(0,0,0,.82);color:#93c5fd;border:1px solid rgba(147,197,253,.35);border-radius:4px;pointer-events:none";
+  document.body.appendChild(badge);
+  console.info(`[VisualForge] ${__VF_BRANCH__} @ ${__VF_BUILD__}`);
+}
+
+const Home = lazy(() => import("./pages/Home"));
+const Services = lazy(() => import("./pages/Services"));
+const Work = lazy(() => import("./pages/Work"));
+const Insights = lazy(() => import("./pages/Insights"));
+const WorkDetail = lazy(() => import("./pages/WorkDetail"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const AdminLogin = lazy(() => import("./pages/AdminLogin"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminMedia = lazy(() => import("./pages/AdminMedia"));
+const AdminUpload = lazy(() => import("./pages/AdminUpload"));
+const AdminVideos = lazy(() => import("./pages/AdminVideos"));
+const AdminPublitioImports = lazy(() => import("./pages/AdminPublitioImports"));
+const AdminContent = lazy(() => import("./pages/AdminContent"));
+const AdminEnquiries = lazy(() => import("./pages/AdminEnquiries"));
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <MainLayout />,
-
     children: [
       { index: true, element: <Home /> },
-      { path: "services", element: <Services/>},
+      { path: "services", element: <Services /> },
       { path: "work", element: <Work /> },
-      { path: "Insights", element: <Insights />},
+      { path: "insights", element: <Insights /> },
       { path: "work/:id", element: <WorkDetail /> },
       { path: "about", element: <About /> },
       { path: "contact", element: <Contact /> },
-      { path: "admin-login", element: <AdminLogin /> },
-      {
-        path: "admin-upload",
-        element: (
-          <ProtectedRouteWrapper>
-            <AdminUpload />
-          </ProtectedRouteWrapper>
-        ),
-      },
-      {
-  path: "admin-videos",
-  element: (
-    <ProtectedRouteWrapper>
-      <AdminVideos />
-    </ProtectedRouteWrapper>
-  ),
-},
+      { path: "*", element: <NotFound /> },
     ],
   },
-  { path: "*", element: <NotFound /> },
+  { path: "/admin-login", element: <AdminLogin /> },
+  {
+    path: "/admin",
+    element: (
+      <ProtectedRouteWrapper>
+        <AdminDashboard />
+      </ProtectedRouteWrapper>
+    ),
+  },
+  {
+    path: "/admin-media",
+    element: (
+      <ProtectedRouteWrapper>
+        <AdminMedia />
+      </ProtectedRouteWrapper>
+    ),
+  },
+  {
+    path: "/admin-upload",
+    element: (
+      <ProtectedRouteWrapper>
+        <AdminUpload />
+      </ProtectedRouteWrapper>
+    ),
+  },
+  {
+    path: "/admin-videos",
+    element: (
+      <ProtectedRouteWrapper>
+        <AdminVideos />
+      </ProtectedRouteWrapper>
+    ),
+  },
+  {
+    path: "/admin-publitio-imports",
+    element: (
+      <ProtectedRouteWrapper>
+        <AdminPublitioImports />
+      </ProtectedRouteWrapper>
+    ),
+  },
+  {
+    path: "/admin-content",
+    element: (
+      <ProtectedRouteWrapper>
+        <AdminContent />
+      </ProtectedRouteWrapper>
+    ),
+  },
+  {
+    path: "/admin-enquiries",
+    element: (
+      <ProtectedRouteWrapper>
+        <AdminEnquiries />
+      </ProtectedRouteWrapper>
+    ),
+  },
 ]);
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <AuthProvider>
-      <RouterProvider router={router} />
+      <RouteErrorBoundary>
+        <Suspense
+          fallback={<RouteLoadingOverlay label="Preparing the studio" immediate />}
+        >
+          <RouterProvider router={router} />
+        </Suspense>
+      </RouteErrorBoundary>
     </AuthProvider>
   </StrictMode>
 );

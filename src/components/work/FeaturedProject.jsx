@@ -9,6 +9,7 @@ import {
   FiPlus,
 } from "react-icons/fi";
 import { getVideos } from "../../firebase/uploadVideo.js";
+import SafeThumbnail from "../SafeThumbnail.jsx";
 import "../../styles/components/featuredProject.css";
 
 /* ================================================================
@@ -239,8 +240,9 @@ const FeaturedProject = ({ work, index }) => {
       >
         <div className="featured-project-media">
           {thumbnail ? (
-            <img
+            <SafeThumbnail
               src={thumbnail}
+              backup={work.archiveBackup}
               alt=""
               loading={index === 0 ? "eager" : "lazy"}
               className="featured-project-image"

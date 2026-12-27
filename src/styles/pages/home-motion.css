@@ -1,0 +1,47 @@
+/* Motion layer on top of home-editorial.css. */
+.mx-word { display: inline-block; white-space: nowrap; perspective: 600px; }
+.mx-letter, .mx-letter > span { display: inline-block; }
+.mx-letter > span { transition: transform .35s var(--ease-back), color .3s; }
+@media (hover: hover) { .mx-letter:hover > span { transform: translateY(-.12em) rotate(-6deg); color: #5b8dff; } }
+.bd-home h1 em, .bd-home h2 em { background: none; -webkit-text-fill-color: currentColor; animation: none; }
+
+.bd-home-hero h1 { font-size: clamp(3.2rem, min(10vw, 16vh), 9.4rem); line-height: .9; }
+.mx-spotlight { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.bd-home-hero__bottom { justify-content: center; }
+.mx-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; margin-right: 8px; }
+.mx-eq i { width: 2px; height: 100%; background: #82aaff; transform-origin: bottom; animation: mx-eq .7s ease-in-out infinite alternate; }
+.mx-eq i:nth-child(2) { animation-delay: -.4s; }
+.mx-eq i:nth-child(3) { animation-delay: -.2s; }
+.mx-bounce { animation: mx-bounce 1.5s ease-in-out infinite; }
+
+/* Buttons */
+.mx-magnet { display: inline-flex; }
+.mx-roll { display: grid; height: 1.5em; line-height: 1.5; overflow: hidden; }
+.mx-roll > span { transition: transform .45s var(--ease-out-expo); }
+.bd-home-button:is(:hover, :focus-visible) .mx-roll > span { transform: translateY(-100%); }
+.bd-home-button::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgba(96,165,250,.45), transparent 65%); transform: translateX(-120%); animation: mx-shine 3.5s ease-in-out infinite; }
+
+/* Tilted double tape */
+.mx-tape { position: relative; z-index: 2; margin-block: -10px; transform: rotate(-1.5deg) scale(1.03); }
+.mx-reverse { background: #2563eb; }
+.mx-reverse .bd-home-marquee__track { animation-direction: reverse; }
+.mx-reverse :is(span, i) { color: #fff; }
+
+/* Cards keep each video's true shape */
+.bd-film-card .bd-film-card__visual { aspect-ratio: var(--ar) !important; }
+.mx-preview { position: absolute; inset: 0; z-index: 1; animation: mx-fade .5s both; }
+.bd-film-card--portrait .mx-preview { inset: 8px; width: auto; height: auto; border-radius: 20px; }
+
+@media (max-width: 640px) {
+  .bd-home-hero h1 { font-size: clamp(3rem, 16vw, 6rem); }
+  .bd-home-hero__actions, .bd-home-hero__actions .mx-magnet, .bd-home-hero__actions .bd-home-button { align-self: stretch; }
+  .bd-home-hero__actions .mx-magnet > a { width: 100%; }
+}
+@keyframes mx-eq { from { transform: scaleY(.2); } }
+@keyframes mx-bounce { 50% { transform: translateY(7px); } }
+@keyframes mx-shine { 60%, 100% { transform: translateX(120%); } }
+@keyframes mx-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mx-eq i, .mx-bounce, .bd-home-button::after { animation: none; }
+  .mx-tape .bd-home-marquee__track { animation: none !important; }
+}

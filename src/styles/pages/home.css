@@ -333,12 +333,6 @@
   .home-services__icon { display: none; }
 }
 
-@media (max-width: 480px) {
-  .home-about__title,
-  .home-compare__title,
- 
-}
-
 @media (prefers-reduced-motion: reduce) {
   .home-services__row, .home-services__icon, .home-services__arrow, .home-compare__arrow span {
     transition: none;

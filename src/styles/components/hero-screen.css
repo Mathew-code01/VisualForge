@@ -1,0 +1,128 @@
+/* hero-screen.css — the framed screening window used by the homepage hero and PageHero. */
+/* Screening window */
+.hs { position: relative; perspective: 1600px; }
+.hs__ambient {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  height: 150%;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  filter: blur(90px) saturate(1.45);
+  opacity: 0.5;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 25%, transparent 100%);
+}
+.hs__stage { transform-style: preserve-3d; will-change: transform; }
+.hs__screen {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #05070d;
+  color: #fff;
+  text-decoration: none;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 50px 100px -30px rgba(0, 0, 0, 0.8),
+    0 0 120px -24px var(--brand-blue-glow);
+}
+.hs__screen:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+.hs__video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hs__video :is(.smart-video__media, .smart-video__poster) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hs__video iframe { pointer-events: none; }
+.hs__caption {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 44px 24px 20px;
+  background: linear-gradient(to top, rgba(3, 6, 14, 0.74), transparent);
+}
+.hs__caption-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hs__caption strong { font-size: clamp(1rem, 1.5vw, 1.25rem); font-weight: var(--font-semibold); }
+.hs__caption-text span { font-size: var(--text-sm); color: rgba(255, 255, 255, 0.78); }
+.hs__screen:hover .hs__caption svg { transform: translate(2px, -2px); }
+.hs__caption svg { flex: none; transition: transform 0.3s ease; }
+.hs__screen--empty {
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  text-align: center;
+  background:
+    linear-gradient(135deg, rgba(37, 99, 235, 0.16), transparent 55%),
+    linear-gradient(160deg, #0b1427, #060a16);
+}
+.hs__wordmark { font-size: clamp(1.6rem, 3vw, 2.6rem); font-weight: var(--font-semibold); letter-spacing: -0.02em; }
+.hs__empty-note { font-size: var(--text-xs); letter-spacing: var(--tracking-wider); text-transform: uppercase; color: var(--paper-text-subtle); }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .hs__stage { will-change: auto; }
+  .hs__caption svg { transition: none !important; }
+}
+
+/* ── Frame: viewfinder brackets and label sit OUTSIDE the footage ─────── */
+.hs__frame { position: relative; margin-inline: auto; width: min(100%, calc((100svh - var(--header-height) - 230px) * 16 / 9)); }
+.hs__frame[data-orientation="portrait"] { width: min(100%, calc((100svh - var(--header-height) - 200px) * 9 / 16)); min-width: min(100%, 240px); }
+.hs__frame[data-orientation="square"] { width: min(100%, calc(100svh - var(--header-height) - 200px)); }
+.hs__screen { width: 100%; margin-inline: 0; }
+.hs__mark { position: absolute; z-index: 2; width: 18px; height: 18px; border: 2px solid rgba(255, 255, 255, 0.55); pointer-events: none; }
+.hs__mark--tl { top: -10px; left: -10px; border-right: 0; border-bottom: 0; }
+.hs__mark--tr { top: -10px; right: -10px; border-left: 0; border-bottom: 0; }
+.hs__mark--bl { bottom: -10px; left: -10px; border-right: 0; border-top: 0; }
+.hs__mark--br { bottom: -10px; right: -10px; border-left: 0; border-top: 0; }
+.hs__badge {
+  position: absolute; bottom: calc(100% + 16px); left: 0;
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--paper-text-muted);
+}
+.hs__badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand-blue-bright); box-shadow: 0 0 10px var(--brand-blue-bright); }
+.ph--light .hs__mark { border-color: rgba(7, 11, 20, 0.4); }
+.ph--light .hs__badge { color: var(--ink-text-muted); }
+
+
+/* Portrait films are presented as intentional phone-screen pieces, never stretched into a widescreen frame. */
+.hs__frame[data-orientation="portrait"] {
+  width: min(100%, 310px);
+  padding: 22px 8px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 34px;
+  background: linear-gradient(145deg, #272a30, #090b0f 72%);
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(10, 12, 16, 0.7);
+}
+.hs__frame[data-orientation="portrait"]::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  top: 9px;
+  left: 50%;
+  width: 48px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.hs__frame[data-orientation="portrait"] .hs__screen {
+  width: 100%;
+  border-radius: 24px;
+  box-shadow: none;
+}
+.hs__frame[data-orientation="portrait"] .hs__caption {
+  padding: 38px 13px 13px;
+}
+.hs__frame[data-orientation="portrait"] .hs__mark { display: none; }

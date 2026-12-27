@@ -1,319 +1,514 @@
-// src/pages/WorkDetail.jsx
-
-// src/pages/WorkDetail.jsx
-// src/pages/WorkDetail.jsx
-
-// src/pages/WorkDetail.jsx
-
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { doc, getDoc } from "firebase/firestore";
 import {
-  FiArrowLeft,
-  FiArrowRight,
-  FiMail,
-  FiPlay,
-} from "react-icons/fi";
-import {
-  MdOutlineHighQuality,
-  MdAccessTime,
-  MdCalendarToday,
-} from "react-icons/md";
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Film,
+  Mail,
+  RefreshCw,
+  Share2,
+} from "lucide-react";
 
+import Seo from "../components/Seo";
+import SafeThumbnail from "../components/SafeThumbnail.jsx";
+import FilmPlayer from "../components/work/FilmPlayer";
 import { getVideos } from "../firebase/uploadVideo.js";
+import { selectPublicVideos } from "../firebase/publicVideos.js";
+import { db } from "../firebase/config.js";
+import useSiteContent from "../hooks/useSiteContent.js";
+import { formatDuration, sortProjects } from "../utils/media.js";
+import { describeFormat, getAspectCss, getOrientation } from "../utils/orientation.js";
+import {
+  getArchivePosition,
+  getRelatedProjects,
+} from "../utils/projectNavigation.js";
 import "../styles/pages/workdetail.css";
 
-/* ================================================================
-   VIDEO PLAYER
-   Full player with native controls — distinct from the muted
-   autoplay SmartVideo previews used on the Work index.
-================================================================ */
+const pad = (value) => String(value).padStart(2, "0");
 
-function VideoPlayer({ work }) {
-  const [isReady, setIsReady] = useState(false);
-
-  if (!work?.url) {
-    return <div className="wd-player__error">Source unavailable.</div>;
+/** Real poster when one exists, otherwise a deliberate fallback (never a blank box). */
+function Poster({ project, className = "" }) {
+  if (project?.thumbnail || project?.archiveBackup?.status === "ready") {
+    return (
+      <SafeThumbnail
+        className={className}
+        src={project.thumbnail}
+        backup={project.archiveBackup}
+        alt=""
+      />
+    );
   }
-
-  const isVimeo = work.url.includes("vimeo.com");
-  const vimeoId = isVimeo ? work.url.split("/").pop() : null;
-
   return (
-    <div className={`wd-player ${isReady ? "is-ready" : "is-loading"}`}>
-      {!isReady && (
-        <div className="wd-player__preloader">
-          <span className="wd-player__preloader-ring" aria-hidden="true" />
-          <span className="mono">Buffering master…</span>
-        </div>
-      )}
-
-      {isVimeo ? (
-        <iframe
-          src={`https://player.vimeo.com/video/${vimeoId}?badge=0&autopause=0&player_id=0&app_id=58479`}
-          onLoad={() => setIsReady(true)}
-          title={work.title || "Project video"}
-          frameBorder="0"
-          allow="autoplay; fullscreen"
-          className="wd-player__media"
-        />
-      ) : (
-        <video
-          src={work.url}
-          poster={work.thumbnail}
-          onLoadedData={() => setIsReady(true)}
-          className="wd-player__media"
-          controls
-          playsInline
-        />
-      )}
+    <div className={`wd-poster-fallback ${className}`} aria-hidden="true">
+      <Film size={28} />
     </div>
   );
 }
 
-/* ================================================================
-   PAGE
-================================================================ */
-
 export default function WorkDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const content = useSiteContent();
 
-  const [allWorks, setAllWorks] = useState([]);
+  const [archive, setArchive] = useState([]);
+  const [target, setTarget] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [shareStatus, setShareStatus] = useState("");
+  const [shareFallbackUrl, setShareFallbackUrl] = useState("");
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [id]);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
+    let timeout;
+    setLoading(true);
+    setLoadError(false);
+    setTarget(null);
+    setArchive([]);
+    setShareStatus("");
+    setShareFallbackUrl("");
 
     async function load() {
       try {
-        const videos = await getVideos();
-        if (!controller.signal.aborted) {
-          setAllWorks(Array.isArray(videos) ? videos : []);
+        const snapshot = await Promise.race([
+          getDoc(doc(db, "videos", id)),
+          new Promise((_, reject) => {
+            timeout = window.setTimeout(
+              () => reject(new Error("Project request timed out.")),
+              12000
+            );
+          }),
+        ]);
+        if (!snapshot.exists()) return;
+
+        // Same visibility policy as the archive: a film that is not public
+        // must not be reachable by guessing its URL.
+        const current = selectPublicVideos(
+          [{ id: snapshot.id, ...snapshot.data() }],
+          "work"
+        )[0];
+        if (!current) return;
+        if (active) {
+          setTarget(current);
+          setArchive([current]);
         }
+
+        void getVideos()
+          .then((all) => {
+            if (!active) return;
+            const visible = sortProjects(
+              selectPublicVideos(all, "work"),
+              "newest"
+            );
+            setArchive(
+              visible.some((item) => item.id === current.id)
+                ? visible
+                : [current, ...visible]
+            );
+          })
+          .catch((relatedError) => {
+            console.warn("Archive navigation could not be loaded:", relatedError);
+          });
       } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error("Failed to fetch works:", error);
-          setAllWorks([]);
+        if (active) {
+          console.error("Failed to fetch work detail:", error);
+          try {
+            const cached = await getVideos();
+            const cachedVideo = selectPublicVideos(
+              cached.filter((item) => item.id === id),
+              "work"
+            )[0];
+            if (cachedVideo) {
+              setTarget(cachedVideo);
+              setArchive([cachedVideo]);
+              setLoadError(false);
+            } else {
+              setLoadError(true);
+            }
+          } catch (cacheError) {
+            console.warn("Cached film details could not be loaded:", cacheError);
+            setLoadError(true);
+          }
         }
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (timeout) window.clearTimeout(timeout);
+        if (active) setLoading(false);
       }
     }
 
     load();
-    return () => controller.abort();
-  }, []);
-
-  const { work, prevWork, nextWork, recommended } = useMemo(() => {
-    const index = allWorks.findIndex((w) => w.id === id);
-
-    if (index === -1) {
-      return { work: null, prevWork: null, nextWork: null, recommended: [] };
-    }
-
-    return {
-      work: allWorks[index],
-      prevWork: allWorks[index - 1] || null,
-      nextWork: allWorks[index + 1] || null,
-      recommended: allWorks.filter((w) => w.id !== id).slice(0, 3),
+    return () => {
+      active = false;
     };
-  }, [id, allWorks]);
+  }, [id, loadAttempt]);
 
-  /* ============================================================
-     LOADING STATE
-  ============================================================ */
+  const { work, position, related } = useMemo(() => {
+    const current = archive.find((item) => item.id === id) || target;
+    if (!current) return { work: null, position: null, related: [] };
+
+    const pos = getArchivePosition(archive, id);
+    const exclude = [pos.prev?.id, pos.next?.id].filter(Boolean);
+    return {
+      work: current,
+      position: pos,
+      related: getRelatedProjects(archive, current, { limit: 3, exclude }),
+    };
+  }, [archive, target, id]);
+
+  const prevWork = position?.prev || null;
+  const nextWork = position?.next || null;
+
+  // ←/→ move through the archive. Ignored while typing and while the native
+  // video element has focus, because there the arrow keys seek the video.
+  useEffect(() => {
+    if (!prevWork && !nextWork) return undefined;
+    const onKeyDown = (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (
+        event.target?.closest?.(
+          "input, textarea, select, video, [contenteditable='true']"
+        )
+      ) {
+        return;
+      }
+      if (event.key === "ArrowLeft" && prevWork) {
+        navigate(`/work/${prevWork.id}`);
+      } else if (event.key === "ArrowRight" && nextWork) {
+        navigate(`/work/${nextWork.id}`);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [prevWork, nextWork, navigate]);
+
+  const videoJsonLd = useMemo(() => {
+    if (!work) return null;
+    return {
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      name: work.title || "Big Day Film",
+      description:
+        work.description ||
+        `Video project${work.category ? ` in ${work.category}` : ""} by Big Day.`,
+      thumbnailUrl: work.thumbnail || "https://bigdayma.com/og-image.png",
+      contentUrl: work.url || undefined,
+      url: `https://bigdayma.com/work/${work.id}`,
+    };
+  }, [work]);
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    setShareFallbackUrl("");
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: work?.title || "Big Day Film", url });
+        setShareStatus("Share options opened.");
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setShareStatus("Project link copied to clipboard.");
+      } else {
+        setShareFallbackUrl(url);
+        setShareStatus("Select and copy the project link below.");
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      setShareFallbackUrl(url);
+      setShareStatus("Copy the project link below to share.");
+    }
+  };
 
   if (loading) {
     return (
-      <div className="wd-loader theme-dark" data-theme="dark">
-        <span className="eyebrow">Big Day</span>
-        <p className="wd-loader__text mono">Retrieving asset…</p>
-      </div>
+      <main className="wd-loading" data-theme="dark" aria-busy="true">
+        <Seo title="Loading film — Big Day" path={`/work/${id}`} />
+        <div className="wd-loading__shell">
+          <span className="wd-loading__eyebrow mono">Archive / Film</span>
+          <div className="wd-loading__screen" aria-hidden="true" />
+          <div className="wd-loading__copy" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <p className="wd-loading__status mono" role="status">
+            Retrieving film details…
+          </p>
+        </div>
+      </main>
     );
   }
-
-  /* ============================================================
-     NOT FOUND
-  ============================================================ */
 
   if (!work) {
     return (
-      <div className="wd-notfound theme-dark" data-theme="dark">
-        <div className="container wd-notfound__inner">
-          <span className="eyebrow">Work</span>
-          <h1 className="wd-notfound__title">Asset not found.</h1>
-          <p className="wd-notfound__text">
-            The requested project doesn&apos;t exist in the current archive.
+      <div className="wd-state" data-theme="dark">
+        <Seo
+          title={loadError ? "Project unavailable — Big Day" : "Project not found — Big Day"}
+          path={`/work/${id}`}
+          noIndex
+        />
+        <div className="wd-state__inner">
+          <p className="wd-eyebrow">Archive</p>
+          <h1>{loadError ? "Project unavailable." : "Project not found."}</h1>
+          <p className="wd-state__desc">
+            {loadError
+              ? "Project details could not be loaded right now. Check your connection and try again."
+              : "This film may have been removed or is not published in the public archive."}
           </p>
-
-          <button type="button" onClick={() => navigate("/work")} className="btn btn-primary">
-            <FiArrowLeft aria-hidden="true" />
-            Return to Work
-          </button>
+          <Link to="/work" className="btn btn-primary">
+            <ArrowLeft size={15} aria-hidden="true" />
+            Return to the archive
+          </Link>
+          {loadError && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            >
+              <RefreshCw size={15} aria-hidden="true" />
+              Try again
+            </button>
+          )}
         </div>
       </div>
     );
   }
 
-  /* ============================================================
-     DETAIL PAGE
-  ============================================================ */
+  const durationLabel = formatDuration(work.duration);
+  const clientName = work.client || work.clientName;
+  const tags = Array.isArray(work.tags) ? work.tags.filter(Boolean) : [];
+  const bookingEmail = content?.contact?.bookingEmail || content?.contact?.email || "";
+  const hasPosition = position && position.index !== -1 && position.total > 1;
+
+  // Only facts a visitor cares about. Hosting details (Vimeo / Publitio) are
+  // an implementation detail and are intentionally not shown.
+  const specRows = [
+    ["Category", work.category],
+    ["Client", clientName],
+    ["Year", work.year],
+    ["Resolution", work.resolution],
+    ["Format", describeFormat(work)],
+    ["Duration", durationLabel],
+  ].filter(([, value]) => Boolean(value));
 
   return (
-    <main className="wd">
-      {/* ==========================================================
-          ACTION BAR (dark)
-      ========================================================== */}
+    <div
+      className="wd"
+      style={/^#[0-9a-f]{6}$/i.test(work.accent || "") ? { "--project-accent": work.accent } : undefined}
+    >
+      <Seo
+        title={`${work.title || "Project"} — Big Day`}
+        description={
+          work.description ||
+          `Watch ${work.title || "this film"}${work.category ? ` — ${work.category}` : ""} by Big Day.`
+        }
+        image={work.thumbnail || undefined}
+        path={`/work/${work.id}`}
+        type="video.other"
+        jsonLd={videoJsonLd}
+      />
 
-      <nav className="wd-actionbar theme-dark" data-theme="dark" aria-label="Project navigation">
-        <div className="container wd-actionbar__inner">
-          <button type="button" onClick={() => navigate("/work")} className="wd-actionbar__link">
-            <FiArrowLeft aria-hidden="true" />
-            Index
-          </button>
-
-          <span className="wd-actionbar__tag mono">
-            {work.category || "Selected Work"} — {work.year || new Date().getFullYear()}
-          </span>
-
-          <a
-            href={`mailto:studio@bigday.com?subject=Booking: ${work.title || "Project"}`}
-            className="wd-actionbar__link wd-actionbar__link--highlight"
-          >
-            <FiMail aria-hidden="true" />
-            Booking
-          </a>
-        </div>
-      </nav>
-
-      {/* ==========================================================
-          THEATER + INFO (dark)
-      ========================================================== */}
-
-      <section className="wd-theater theme-dark" data-theme="dark">
-        <div className="container wd-theater__grid">
-          <div className="wd-theater__main">
-            <div className="wd-theater__frame media-frame">
-              <VideoPlayer work={work} />
-            </div>
-
-            <div className="wd-theater__pills">
-              <span className="wd-pill">
-                <MdOutlineHighQuality aria-hidden="true" />
-                4K Master
+      {/* ── Theatre ─────────────────────────────────────────────── */}
+      <section className="wd-theatre" data-theme="dark" data-orientation={getOrientation(work)} aria-label="Film viewer">
+        {(work.thumbnail || work.archiveBackup?.status === "ready") && (
+          <SafeThumbnail
+            className="wd-theatre__ambient"
+            src={work.thumbnail}
+            backup={work.archiveBackup}
+            alt=""
+          />
+        )}
+        <div className="wd-theatre__shell">
+          <nav className="wd-crumbs" aria-label="Breadcrumb">
+            <Link to="/work" className="wd-crumbs__back">
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Archive</span>
+            </Link>
+            {work.category && <span className="wd-crumbs__trail">{work.category}</span>}
+            {hasPosition && (
+              <span className="wd-crumbs__index mono" aria-label={`Film ${position.index + 1} of ${position.total}`}>
+                {pad(position.index + 1)} / {pad(position.total)}
               </span>
-              <span className="wd-pill">
-                <MdAccessTime aria-hidden="true" />
-                {work.duration || "00:00"}
-              </span>
-              <span className="wd-pill">
-                <MdCalendarToday aria-hidden="true" />
-                {work.year || new Date().getFullYear()}
-              </span>
-            </div>
+            )}
+          </nav>
 
-            <div className="wd-info">
-              <h1 className="wd-info__title">{work.title || "Untitled Project"}</h1>
-
-              <p className={`wd-info__description ${!work.description ? "is-empty" : ""}`}>
-                {work.description || "Visual narrative currently in development."}
-              </p>
-
-              <a
-                href={`mailto:studio@bigday.com?subject=Booking: ${work.title || "Project"}`}
-                className="btn btn-primary btn-lg wd-info__cta"
-              >
-                Start a Project
-                <FiArrowRight aria-hidden="true" />
-              </a>
-            </div>
+          <div className="wd-stage">
+          <div className="wd-screen">
+            <FilmPlayer work={work} />
           </div>
 
-          <aside className="wd-sidebar">
-            <div className="wd-sidebar__card surface">
-              <h4 className="wd-sidebar__label">Technical Specs</h4>
+          <div className="wd-slate">
+            <div className="wd-slate__main">
+              <p className="wd-eyebrow">
+                {[work.category, work.year].filter(Boolean).join(" · ") || "Selected film"}
+              </p>
+              <h1 className="wd-title">{work.title || "Untitled film"}</h1>
+              {work.description && <p className="wd-description">{work.description}</p>}
 
-              <div className="wd-sidebar__row">
-                <span>Category</span>
-                <strong>{work.category || "—"}</strong>
+              {tags.length > 0 && (
+                <ul className="wd-tags" aria-label="Project tags">
+                  {tags.map((tag) => (
+                    <li className="wd-tag" key={tag}>
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="wd-actions">
+                <Link
+                  to={`/contact?project=${encodeURIComponent(work.title || "")}`}
+                  className="btn btn-primary"
+                >
+                  Start a similar project
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+                {bookingEmail && (
+                  <a
+                    className="btn btn-secondary"
+                    href={`mailto:${bookingEmail}?subject=${encodeURIComponent(
+                      `Enquiry: ${work.title || "Film project"}`
+                    )}`}
+                  >
+                    <Mail size={15} aria-hidden="true" />
+                    Email the studio
+                  </a>
+                )}
+                <button type="button" className="btn btn-secondary" onClick={handleShare}>
+                  <Share2 size={15} aria-hidden="true" />
+                  Share
+                </button>
               </div>
 
-              <div className="wd-sidebar__row">
-                <span>Delivery</span>
-                <strong>Commercial Editorial</strong>
-              </div>
-
-              <div className="wd-sidebar__row">
-                <span>Resolution</span>
-                <strong>4K</strong>
-              </div>
+              {shareStatus && (
+                <p className="wd-share-status" role="status">
+                  {shareStatus}
+                </p>
+              )}
+              {shareFallbackUrl && (
+                <input
+                  className="wd-share-link mono"
+                  aria-label="Project share link"
+                  readOnly
+                  value={shareFallbackUrl}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              )}
             </div>
 
-            {recommended.length > 0 && (
-              <div className="wd-sidebar__card wd-sidebar__card--suggestions surface">
-                <h4 className="wd-sidebar__label">Discover More</h4>
-
-                <div className="wd-suggestions">
-                  {recommended.map((item) => (
-                    <Link key={item.id} to={`/work/${item.id}`} className="wd-suggestion">
-                      <div className="wd-suggestion__thumb">
-                        {item.thumbnail ? (
-                          <img src={item.thumbnail} alt="" loading="lazy" />
-                        ) : (
-                          <span className="wd-suggestion__thumb-fallback" aria-hidden="true">
-                            <FiPlay />
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="wd-suggestion__meta">
-                        <h6>{item.title || "Untitled"}</h6>
-                        <p>{item.category || "Selected Work"}</p>
-                      </div>
-                    </Link>
+            {specRows.length > 0 && (
+              <aside className="wd-specs" aria-label="Project details">
+                <h2 className="wd-specs__title">Project details</h2>
+                <dl className="wd-specs__list">
+                  {specRows.map(([label, value]) => (
+                    <div className="wd-specs__row" key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
                   ))}
-                </div>
-              </div>
+                </dl>
+              </aside>
             )}
-          </aside>
+          </div>
+          </div>
         </div>
       </section>
 
-      {/* ==========================================================
-          PAGINATION (light)
-      ========================================================== */}
+      {/* ── Continue through the archive ────────────────────────── */}
+      {(nextWork || prevWork) && (
+        <nav className="wd-next" data-theme="dark" aria-label="Continue through the archive">
+          <div className="wd-next__shell">
+            {nextWork && (
+              <Link
+                to={`/work/${nextWork.id}`}
+                className="wd-next__card"
+                aria-keyshortcuts="ArrowRight"
+              >
+                <div
+                  className="wd-next__poster"
+                  style={{ aspectRatio: getAspectCss(nextWork) }}
+                >
+                  <Poster project={nextWork} />
+                </div>
+                <div className="wd-next__copy">
+                  <span className="wd-next__label mono">
+                    Next film{position?.index >= 0 && ` · ${pad(((position.index + 1) % position.total) + 1)} / ${pad(position.total)}`}
+                  </span>
+                  <span className="wd-next__name">{nextWork.title || "Untitled film"}</span>
+                  {nextWork.category && <span className="wd-next__meta">{nextWork.category}</span>}
+                  <span className="wd-next__go">
+                    Watch <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+            )}
 
-      <footer className="wd-pagination theme-light" data-theme="light">
-        <div className="container wd-pagination__grid">
-          {prevWork ? (
-            <Link to={`/work/${prevWork.id}`} className="wd-pagination__link">
-              <span className="wd-pagination__dir">
-                <FiArrowLeft aria-hidden="true" />
-                Previous
-              </span>
-              <span className="wd-pagination__name">{prevWork.title || "Untitled"}</span>
-            </Link>
-          ) : (
-            <span className="wd-pagination__spacer" aria-hidden="true" />
-          )}
+            {prevWork && prevWork.id !== nextWork?.id && (
+              <Link
+                to={`/work/${prevWork.id}`}
+                className="wd-next__prev"
+                aria-keyshortcuts="ArrowLeft"
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>
+                  <span className="wd-next__label mono">Previous film</span>
+                  <span className="wd-next__prev-name">{prevWork.title || "Untitled film"}</span>
+                </span>
+              </Link>
+            )}
+          </div>
+          <p className="wd-next__hint mono" aria-hidden="true">
+            ← → to move between films
+          </p>
+        </nav>
+      )}
 
-          {nextWork ? (
-            <Link to={`/work/${nextWork.id}`} className="wd-pagination__link wd-pagination__link--next">
-              <span className="wd-pagination__dir">
-                Next
-                <FiArrowRight aria-hidden="true" />
-              </span>
-              <span className="wd-pagination__name">{nextWork.title || "Untitled"}</span>
-            </Link>
-          ) : (
-            <span className="wd-pagination__spacer" aria-hidden="true" />
-          )}
-        </div>
-      </footer>
-    </main>
+      {/* ── Related ─────────────────────────────────────────────── */}
+      {related.length > 0 && (
+        <section className="wd-related" data-theme="light" aria-labelledby="wd-related-heading">
+          <div className="wd-related__shell">
+            <div className="wd-related__head">
+              <div>
+                <p className="wd-eyebrow wd-eyebrow--light">More to watch</p>
+                <h2 id="wd-related-heading">
+                  {work.category ? `More like this` : `From the archive`}
+                </h2>
+              </div>
+              <Link to="/work" className="vf-link">
+                Full archive <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+
+            <ul className="wd-related__grid">
+              {related.map((item) => {
+                const duration = formatDuration(item.duration);
+                return (
+                  <li key={item.id}>
+                    <Link to={`/work/${item.id}`} className="wd-related__card">
+                      <div
+                        className="wd-related__thumb"
+                        style={{ aspectRatio: getAspectCss(item) }}
+                      >
+                        <Poster project={item} />
+                        {duration && <span className="wd-related__dur mono">{duration}</span>}
+                      </div>
+                      <div className="wd-related__caption">
+                        <h3>{item.title || "Untitled film"}</h3>
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </div>
+                      {item.category && <p>{item.category}</p>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      )}
+    </div>
   );
 }

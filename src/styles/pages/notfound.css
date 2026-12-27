@@ -1,140 +1,46 @@
-/* src/styles/pages/notfound.css */
+/* ==========================================================================
+   notfound.css — Editorial 404 Page
+   ========================================================================== */
 
-/* src/styles/pages/notfound.css */
+.notfound-page {
+  min-height: 76svh;
+  padding: clamp(128px, 18vh, 180px) var(--layout-gutter) 88px;
+  display: flex;
+  align-items: center;
+  background: var(--ink-canvas);
+  color: var(--paper-text);
+}
 
-.notfound-root {
-  background-color: var(--color-bg);
-  min-height: 100vh;
+.notfound-shell {
+  width: min(100%, 760px);
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
 }
 
-.notfound-main {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  padding: 120px 5%;
-  overflow: hidden;
+.notfound-shell h1 {
+  font-size: clamp(2.4rem, 6vw, 4.75rem);
+  line-height: 1.02;
 }
 
-/* Vibrant Blue Orb Background */
-.notfound-vibrant-orb {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 40vw;
-  height: 40vw;
-  background: var(--gradient-vibrant);
-  filter: blur(120px);
-  opacity: 0.08;
-  border-radius: 50%;
-  pointer-events: none;
+.notfound-desc {
+  max-width: 46ch;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--paper-text-muted);
 }
 
-.notfound-container {
-  position: relative;
-  z-index: 10;
-  max-width: 800px;
-  text-align: center;
-}
-
-/* --- The Big 404 Display --- */
-.notfound-404 {
-  font-size: clamp(8rem, 25vw, 15rem);
-  font-weight: 900;
-  line-height: 0.8;
-  color: var(--color-primary-dark);
-  letter-spacing: -10px;
-  margin-bottom: 20px;
-}
-
-.notfound-line-accent {
-  width: 80px;
-  height: 6px;
-  background: var(--color-secondary-bright);
-  margin: 0 auto 40px;
-  border-radius: 10px;
-}
-
-/* --- Typography --- */
-.notfound-tagline {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 5px;
-  color: var(--color-secondary-bright);
-  margin-bottom: 15px;
-}
-
-.notfound-title {
-  font-size: clamp(2rem, 5vw, 3.5rem);
-  color: var(--color-primary-deep);
-  font-weight: 900;
-  margin-bottom: 20px;
-}
-
-.notfound-description {
-  font-size: 1.1rem;
-  color: var(--color-text-light);
-  max-width: 500px;
-  margin: 0 auto 50px;
-  line-height: 1.6;
-}
-
-/* --- Agency Pill Buttons --- */
 .notfound-actions {
   display: flex;
-  gap: 20px;
-  justify-content: center;
-}
-
-.btn-vibrant {
-  background: var(--gradient-vibrant);
-  color: #ffffff;
-  padding: 18px 36px;
-  border-radius: 50px; /* Pill Shape */
-  font-weight: 700;
-  display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
-  transition: all 0.3s ease;
-  box-shadow: var(--shadow-md);
+  margin-top: 8px;
 }
 
-.btn-vibrant:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lg);
-  filter: brightness(1.1);
-}
-
-.btn-outline {
-  background: transparent;
-  color: var(--color-primary-dark);
-  border: 2px solid var(--color-border);
-  padding: 18px 36px;
-  border-radius: 50px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  transition: all 0.3s ease;
-}
-
-.btn-outline:hover {
-  background: var(--color-bg-alt);
-  border-color: var(--color-secondary-bright);
-}
-
-/* --- Responsive --- */
-@media (max-width: 600px) {
-  .notfound-actions {
-    flex-direction: column;
-  }
-  .btn-vibrant, .btn-outline {
-    justify-content: center;
+@media (max-width: 480px) {
+  .notfound-actions .btn {
+    width: 100%;
   }
 }

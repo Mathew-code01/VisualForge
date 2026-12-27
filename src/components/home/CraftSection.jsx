@@ -1,7 +1,7 @@
+﻿import { motion } from "framer-motion";
 // src/components/home/CraftSection.jsx
 
 
-import { motion } from "framer-motion";
 
 import SmartVideo from "../SmartVideo";
 

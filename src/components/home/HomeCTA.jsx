@@ -1,7 +1,7 @@
+﻿import { motion } from "framer-motion";
 
 
 // src/components/home/HomeCTA.jsx
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
 import SmartVideo from "../SmartVideo";
@@ -135,11 +135,7 @@ in mind?
 
 <p className="home-cta__text">
 
-Let's build something people understand.
-
-Together we create clear communication,
-
-strong brands and meaningful digital experiences.
+Have a film, edit or set of cut-downs in mind? Share the brief, footage and delivery needs.
 
 </p>
 
@@ -154,7 +150,7 @@ className="btn btn-primary btn-lg"
 
 >
 
-Start a Conversation
+Start a Project Enquiry
 
 </Link>
 

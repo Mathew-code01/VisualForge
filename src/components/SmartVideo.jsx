@@ -1,136 +1,190 @@
-// src/components/SmartVideo.jsx
-// src/components/SmartVideo.jsx
-
-
-
-import { useEffect, useRef, useState } from "react";
-
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+import { Play } from "lucide-react";
+import ResilientVideo from "./ResilientVideo.jsx";
+import SafeThumbnail from "./SafeThumbnail.jsx";
+import { createViewportPlaybackCoordinator } from "../utils/viewportPlayback.js";
 import "../styles/components/smart-video.css";
+
+const pagePlaybackCoordinator =
+  typeof window !== "undefined" ? createViewportPlaybackCoordinator() : null;
 
 export default function SmartVideo({
   project,
   className = "",
-  threshold = 0.45,
-  rootMargin = "200px",
+  posterOnly = false,
+  priority = 0,
+  threshold = 0.2,
+  showPlayAffordance = true,
+  hideErrorBadge = false,
+  eager = false,
 }) {
   const containerRef = useRef(null);
-  const videoRef = useRef(null);
 
   const [isVisible, setIsVisible] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [canRender, setCanRender] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [canRender, setCanRender] = useState(eager);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [manualPlay, setManualPlay] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
-  // Lazy render before entering viewport
+  const saveData =
+    typeof navigator !== "undefined" && Boolean(navigator.connection?.saveData);
+  const displaySettings = project?.displaySettings || {};
+  const allowAutoplay =
+    displaySettings.autoplay !== false && !prefersReducedMotion && !saveData;
+  const isMuted = displaySettings.muted !== false;
+  const isLoop = displaySettings.loop !== false;
+
+  const handleReady = useCallback(() => {
+    setLoaded(true);
+    setHasError(false);
+  }, []);
+
+  const handlePlaybackError = useCallback(() => {
+    setLoaded(false);
+    setHasError(true);
+  }, []);
+
+  const handleAutoplayBlocked = useCallback(() => {
+    setAutoplayBlocked(true);
+  }, []);
+
   useEffect(() => {
-    if (!containerRef.current) return;
+    setLoaded(false);
+    setHasError(false);
+    setAutoplayBlocked(false);
+    setManualPlay(false);
+    if (eager) setCanRender(true);
+  }, [eager, project?.id, project?.url, project?.resourceId]);
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setCanRender(true);
-          setIsVisible(true);
-        } else {
-          setIsVisible(false);
-        }
-      },
-      {
-        threshold,
-        rootMargin,
-      }
-    );
-
-    observer.observe(containerRef.current);
-
-    return () => observer.disconnect();
-  }, [threshold, rootMargin]);
-
-  // Play / Pause
   useEffect(() => {
-    const video = videoRef.current;
-
-    if (!video) return;
-
-    if (isVisible) {
-      const promise = video.play();
-
-      if (promise !== undefined) {
-        promise.catch(() => {});
-      }
-    } else {
-      video.pause();
+    if (!posterOnly && containerRef.current && pagePlaybackCoordinator) {
+      pagePlaybackCoordinator.refresh();
     }
-  }, [isVisible]);
+  }, [allowAutoplay, manualPlay, posterOnly]);
+
+  useEffect(() => {
+    if (posterOnly || !containerRef.current || !pagePlaybackCoordinator) {
+      return undefined;
+    }
+    return pagePlaybackCoordinator.register(containerRef.current, {
+      priority,
+      minRatio: threshold,
+      eligible: allowAutoplay || manualPlay,
+      onVisibility: (visible) => {
+        if (visible) setCanRender(true);
+      },
+      onActive: (active) => {
+        if (
+          typeof document !== "undefined" &&
+          document.visibilityState === "hidden"
+        ) {
+          setIsVisible(false);
+          return;
+        }
+        setIsVisible(active && (allowAutoplay || manualPlay));
+      },
+    });
+  }, [allowAutoplay, manualPlay, posterOnly, priority, threshold]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") setIsVisible(false);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  const handleManualPlay = useCallback((event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setCanRender(true);
+    setAutoplayBlocked(false);
+    setManualPlay(true);
+    setIsVisible(true);
+  }, []);
 
   if (!project) {
     return (
       <div
         ref={containerRef}
-        className={`${className} home-media--empty`}
+        className={`smart-video smart-video--empty ${className}`}
+        aria-hidden="true"
       />
     );
   }
 
-  // ==========================
-  // Vimeo
-  // ==========================
-
-  if (project.platform === "vimeo" && project.resourceId) {
+  if (posterOnly) {
     return (
       <div
         ref={containerRef}
-        className="smart-video"
+        className={`smart-video smart-video--poster ${className}`}
       >
-        {canRender && (
-          <iframe
-            className={`${className} smart-video__media`}
-            src={`https://player.vimeo.com/video/${project.resourceId}?background=1&autoplay=${
-              isVisible ? 1 : 0
-            }&muted=1&loop=1&title=0&byline=0&portrait=0`}
-            title={project.title || "Video"}
-            allow="autoplay; fullscreen"
-            loading="lazy"
-            frameBorder="0"
-          />
-        )}
-
-        <div
-          className={`smart-video__loader ${
-            canRender ? "smart-video__loader--hide" : ""
-          }`}
+        <SafeThumbnail
+          src={project.thumbnail}
+          backup={project.archiveBackup}
+          alt={project.title || ""}
+          className="smart-video__media"
         />
       </div>
     );
   }
 
-  // ==========================
-  // MP4
-  // ==========================
+  const shouldPlay = (isVisible && allowAutoplay) || manualPlay;
+  const shouldShowPlayButton =
+    showPlayAffordance &&
+    !hasError &&
+    (autoplayBlocked || (!allowAutoplay && !manualPlay && !loaded));
 
   return (
     <div
       ref={containerRef}
-      className="smart-video"
+      className={`smart-video ${loaded ? "is-playing" : ""} ${className}`}
+      data-playing={shouldPlay && loaded ? "true" : "false"}
     >
       {canRender && (
-        <video
-          ref={videoRef}
-          className={`${className} smart-video__media ${
-            loaded ? "is-loaded" : ""
-          } ${isVisible ? "is-playing" : ""}`}
-          src={project.url}
-          poster={project.thumbnail || undefined}
-          muted
-          loop
+        <ResilientVideo
+          project={project}
+          className={`smart-video__media ${loaded ? "is-loaded" : ""}`}
+          autoplay={shouldPlay}
+          muted={isMuted}
+          loop={isLoop}
           playsInline
-          preload="metadata"
-          onLoadedData={() => setLoaded(true)}
+          preload={canRender ? "metadata" : "none"}
+          ambient
+          title={project.title || "Project video preview"}
+          onReady={handleReady}
+          onError={handlePlaybackError}
+          onAutoplayBlocked={handleAutoplayBlocked}
         />
       )}
 
-      {!loaded && (
-        <div className="smart-video__loader">
-          <div className="smart-video__shimmer" />
-        </div>
+      <SafeThumbnail
+        src={project.thumbnail}
+        backup={project.archiveBackup}
+        alt=""
+        className={`smart-video__poster ${loaded && !hasError ? "is-hidden" : ""}`}
+        loading={eager ? "eager" : "lazy"}
+      />
+
+      {shouldShowPlayButton && (
+        <button
+          type="button"
+          className="smart-video__play-btn"
+          onClick={handleManualPlay}
+          aria-label={`Play preview of ${project.title || "video"}`}
+        >
+          <Play size={18} fill="currentColor" aria-hidden="true" />
+        </button>
+      )}
+
+      {hasError && !hideErrorBadge && (
+        <span className="smart-video__error mono" role="status">
+          Preview unavailable
+        </span>
       )}
     </div>
   );
