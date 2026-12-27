@@ -5,32 +5,32 @@
    ========================================================================== */
 
 :root {
-  /* Warm Daylight Architectural Surfaces */
-  --paper-canvas: #f6f4ee;
-  --paper-elevated: #fcfaf5;
-  --paper-muted: #eae5da;
+  /* Luminous Light Surfaces */
+  --paper-canvas: #f5f7fb;
+  --paper-elevated: #ffffff;
+  --paper-muted: #e8edf6;
 
-  /* Deep Charcoal Ink with Subtle Navy Undertone */
-  --ink-canvas: #11151d;
-  --ink-elevated: #181d26;
-  --ink-muted: #222836;
+  /* Rich Cinematic Black Surfaces (not muddy grey) */
+  --ink-canvas: #04060b;
+  --ink-elevated: #090e1a;
+  --ink-muted: #11192c;
 
   /* High-Contrast Foreground Tokens */
-  --ink-text: #11151d;
-  --ink-text-muted: #464e5c;
-  --ink-text-subtle: #646d7d;
+  --ink-text: #070b14;
+  --ink-text-muted: #465066;
+  --ink-text-subtle: #64708a;
 
-  --paper-text: #fffdfa;
-  --paper-text-muted: #c2c9d6;
-  --paper-text-subtle: #8f98a8;
+  --paper-text: #ffffff;
+  --paper-text-muted: #b8c2d8;
+  --paper-text-subtle: #8895b0;
 
-  /* Precision Studio Blue Accents */
-  --brand-blue: #1e54d6;
-  --brand-blue-hover: #1744b0;
-  --brand-blue-bright: #2563eb;
+  /* Electric Studio Blue Accents */
+  --brand-blue: #2563eb;
+  --brand-blue-hover: #1d4ed8;
+  --brand-blue-bright: #3b82f6;
   --brand-blue-soft: #60a5fa;
-  --brand-blue-glow: rgba(37, 99, 235, 0.22);
-  --brand-blue-tint: rgba(30, 84, 214, 0.1);
+  --brand-blue-glow: rgba(59, 130, 246, 0.32);
+  --brand-blue-tint: rgba(37, 99, 235, 0.12);
 
   /* Semantic Foundation Aliases */
   --surface-canvas: var(--paper-canvas);
@@ -130,6 +130,18 @@
   --z-dropdown: 1100;
   --z-overlay: 1200;
   --z-mobile: 1300;
+
+  /* Motion 2.0 — overshoot easing, longer cinematic timings, shared stagger step */
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-reveal: 900ms;
+  --stagger-step: 70ms;
+
+  /* Glow + highlight tokens used by buttons, cards and the header */
+  --glow-blue: 0 14px 40px -10px rgba(37, 99, 235, 0.65);
+  --glow-blue-strong: 0 20px 56px -10px rgba(37, 99, 235, 0.85);
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --gradient-button: linear-gradient(110deg, #1e54d6 0%, #2563eb 38%, #4f8bff 52%, #2563eb 66%, #1e54d6 100%);
 
   /* Active Theme Defaults (Luminous Obsidian Dark) */
   --bg: var(--ink-canvas);
@@ -253,6 +265,9 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-height) + 20px);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(96, 165, 250, 0.55) var(--ink-canvas);
   background: var(--ink-canvas);
   overflow-x: clip;
   max-width: 100%;
@@ -288,6 +303,11 @@ h2 {
   color: var(--fg);
 }
 
+h1,
+h2 {
+  text-wrap: balance;
+}
+
 h1 {
   font-size: clamp(2.65rem, 6.4vw, 5.65rem);
   font-weight: 700;
@@ -318,8 +338,22 @@ h2 em {
   color: var(--accent);
 }
 
+/* The emphasised word in a page title catches the light, slowly. */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  h1 em {
+    background-image: linear-gradient(100deg, var(--accent) 0%, var(--accent) 38%, #ffffff 50%, var(--accent) 62%, var(--accent) 100%);
+    background-size: 260% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: vf-shimmer-text 7.5s var(--ease-smooth) 1.2s infinite;
+  }
+}
+
 p {
   color: var(--fg-muted);
+  text-wrap: pretty;
 }
 
 small {
@@ -380,6 +414,7 @@ a {
   background: var(--accent);
   box-shadow: 0 0 12px var(--brand-blue-glow);
   flex-shrink: 0;
+  animation: vf-pulse-ring 2.6s var(--ease-smooth) infinite;
 }
 
 .container {
@@ -397,6 +432,7 @@ a {
 }
 
 .vf-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -410,13 +446,42 @@ a {
   transition: gap var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
-.vf-link:hover {
+.vf-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1.5px;
+  height: 1.5px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 620ms var(--ease-out-expo);
+}
+
+.vf-link:hover,
+.vf-link:focus-visible {
   gap: 16px;
-  border-color: var(--accent);
   color: var(--accent);
 }
 
+.vf-link:hover::after,
+.vf-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.vf-link svg {
+  transition: transform 520ms var(--ease-out-expo);
+}
+
+.vf-link:hover svg {
+  transform: translateX(3px);
+}
+
 .btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -429,29 +494,60 @@ a {
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
-  transition: background var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast), transform 420ms var(--ease-out-expo), box-shadow 420ms var(--ease-out-expo),
+    background-position 900ms var(--ease-out-expo);
 }
 
-.btn:hover {
-  transform: translateY(-1px);
+/* Light sweeps across on hover. */
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.34) 50%, transparent 70%);
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+
+.btn svg {
+  flex-shrink: 0;
+  transition: transform 520ms var(--ease-out-expo);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-2px);
+  }
+
+  .btn:hover::before {
+    transform: translateX(130%);
+    transition: transform 900ms var(--ease-out-expo);
+  }
+
+  .btn:hover svg:last-child {
+    transform: translateX(4px);
+  }
 }
 
 .btn:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.97);
+  transition-duration: 120ms;
 }
 
 .btn-primary {
-  background: var(--brand-blue);
-  border-color: var(--brand-blue);
+  background-color: var(--brand-blue);
+  background-image: var(--gradient-button);
+  background-size: 260% 100%;
+  background-position: 0% 0;
+  border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.34);
+  box-shadow: var(--glow-blue), var(--highlight-top);
 }
 
 .btn-primary:hover {
-  background: var(--brand-blue-hover);
-  border-color: var(--brand-blue-hover);
-  box-shadow: 0 14px 36px rgba(37, 99, 235, 0.48);
+  background-position: 100% 0;
+  box-shadow: var(--glow-blue-strong), var(--highlight-top);
 }
 
 .btn-secondary {
@@ -463,7 +559,8 @@ a {
 .btn-secondary:hover {
   border-color: var(--accent);
   color: var(--accent);
-  background: rgba(59, 130, 246, 0.08);
+  background: rgba(59, 130, 246, 0.1);
+  box-shadow: 0 12px 30px -14px var(--brand-blue-glow);
 }
 
 .btn-lg {
@@ -549,6 +646,16 @@ a {
     scroll-behavior: auto;
   }
 
+  h1 em,
+  .eyebrow::before,
+  .vf-kicker__dot {
+    animation: none !important;
+  }
+
+  .btn::before {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {
@@ -557,4 +664,214 @@ a {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+
+/* ==========================================================================
+   06. MOTION KEYFRAMES
+   ========================================================================== */
+
+@keyframes vf-shimmer-text {
+  0%,
+  35% {
+    background-position: 100% 0;
+  }
+  70%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes vf-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.55), 0 0 12px var(--brand-blue-glow);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgba(96, 165, 250, 0), 0 0 12px var(--brand-blue-glow);
+  }
+}
+
+@keyframes vf-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vf-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@keyframes vf-mask-up {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes vf-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes vf-gradient-pan {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes vf-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ==========================================================================
+   07. UTILITIES — opt-in, so nothing changes until a class is used
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Entrance on load. Stagger with style="--delay: 2" (multiples of --stagger-step). */
+.reveal {
+  animation: vf-reveal-up var(--duration-reveal) var(--ease-out-expo) both;
+  animation-delay: calc(var(--delay, 0) * var(--stagger-step));
+}
+
+.reveal-blur {
+  animation: vf-blur-in 1100ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--delay, 0) * var(--stagger-step));
+}
+
+/* Headline lines that rise out of a mask: <span class="mask"><span class="mask__line">Text</span></span> */
+.mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.mask__line {
+  display: block;
+  animation: vf-mask-up 1000ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--delay, 0) * var(--stagger-step));
+}
+
+/* Scroll-driven reveal where supported; everywhere else the element is simply visible. */
+@supports (animation-timeline: view()) {
+  .reveal-view {
+    animation: vf-reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+}
+
+.hover-lift {
+  transition: transform 520ms var(--ease-out-expo), box-shadow 520ms var(--ease-out-expo);
+}
+
+@media (hover: hover) {
+  .hover-lift:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-lg), 0 0 0 1px var(--border-strong);
+  }
+}
+
+.float {
+  animation: vf-float 6s ease-in-out infinite;
+}
+
+.text-gradient {
+  background-image: linear-gradient(100deg, var(--brand-blue-soft), #ffffff 40%, var(--brand-blue-bright) 70%, var(--brand-blue-soft));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: vf-gradient-pan 8s linear infinite;
+}
+
+.marquee {
+  display: flex;
+  width: max-content;
+  gap: var(--spacing-8);
+  animation: vf-marquee 38s linear infinite;
+}
+
+.marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-blur,
+  .mask__line,
+  .reveal-view,
+  .float,
+  .text-gradient,
+  .marquee {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* ==========================================================================
+   08. SCROLLBAR (WebKit) — pairs with scrollbar-color above
+   ========================================================================== */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ink-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(96, 165, 250, 0.6), rgba(37, 99, 235, 0.6));
+  border-radius: 999px;
+  border: 2px solid var(--ink-canvas);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(147, 197, 253, 0.85), rgba(59, 130, 246, 0.85));
 }

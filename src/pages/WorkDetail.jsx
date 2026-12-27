@@ -7,10 +7,12 @@ import {
   ArrowUpRight,
   Film,
   Mail,
+  RefreshCw,
   Share2,
 } from "lucide-react";
 
 import Seo from "../components/Seo";
+import SafeThumbnail from "../components/SafeThumbnail.jsx";
 import FilmPlayer from "../components/work/FilmPlayer";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
@@ -28,14 +30,13 @@ const pad = (value) => String(value).padStart(2, "0");
 
 /** Real poster when one exists, otherwise a deliberate fallback (never a blank box). */
 function Poster({ project, className = "" }) {
-  if (project?.thumbnail) {
+  if (project?.thumbnail || project?.archiveBackup?.status === "ready") {
     return (
-      <img
+      <SafeThumbnail
         className={className}
         src={project.thumbnail}
+        backup={project.archiveBackup}
         alt=""
-        loading="lazy"
-        decoding="async"
       />
     );
   }
@@ -55,6 +56,7 @@ export default function WorkDetail() {
   const [target, setTarget] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [shareStatus, setShareStatus] = useState("");
   const [shareFallbackUrl, setShareFallbackUrl] = useState("");
 
@@ -64,6 +66,7 @@ export default function WorkDetail() {
 
   useEffect(() => {
     let active = true;
+    let timeout;
     setLoading(true);
     setLoadError(false);
     setTarget(null);
@@ -73,7 +76,15 @@ export default function WorkDetail() {
 
     async function load() {
       try {
-        const snapshot = await getDoc(doc(db, "videos", id));
+        const snapshot = await Promise.race([
+          getDoc(doc(db, "videos", id)),
+          new Promise((_, reject) => {
+            timeout = window.setTimeout(
+              () => reject(new Error("Project request timed out.")),
+              12000
+            );
+          }),
+        ]);
         if (!snapshot.exists()) return;
 
         // Same visibility policy as the archive: a film that is not public
@@ -88,26 +99,45 @@ export default function WorkDetail() {
           setArchive([current]);
         }
 
-        try {
-          const all = await getVideos();
-          if (!active) return;
-          const visible = sortProjects(selectPublicVideos(all, "work"), "newest");
-          // Use the archive's own copy of this film when present so its
-          // position is real; fall back to the directly-fetched document.
-          setArchive(
-            visible.some((item) => item.id === current.id)
-              ? visible
-              : [current, ...visible]
-          );
-        } catch (relatedError) {
-          console.warn("Archive navigation could not be loaded:", relatedError);
-        }
+        void getVideos()
+          .then((all) => {
+            if (!active) return;
+            const visible = sortProjects(
+              selectPublicVideos(all, "work"),
+              "newest"
+            );
+            setArchive(
+              visible.some((item) => item.id === current.id)
+                ? visible
+                : [current, ...visible]
+            );
+          })
+          .catch((relatedError) => {
+            console.warn("Archive navigation could not be loaded:", relatedError);
+          });
       } catch (error) {
         if (active) {
           console.error("Failed to fetch work detail:", error);
-          setLoadError(true);
+          try {
+            const cached = await getVideos();
+            const cachedVideo = selectPublicVideos(
+              cached.filter((item) => item.id === id),
+              "work"
+            )[0];
+            if (cachedVideo) {
+              setTarget(cachedVideo);
+              setArchive([cachedVideo]);
+              setLoadError(false);
+            } else {
+              setLoadError(true);
+            }
+          } catch (cacheError) {
+            console.warn("Cached film details could not be loaded:", cacheError);
+            setLoadError(true);
+          }
         }
       } finally {
+        if (timeout) window.clearTimeout(timeout);
         if (active) setLoading(false);
       }
     }
@@ -116,7 +146,7 @@ export default function WorkDetail() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, loadAttempt]);
 
   const { work, position, related } = useMemo(() => {
     const current = archive.find((item) => item.id === id) || target;
@@ -195,12 +225,21 @@ export default function WorkDetail() {
 
   if (loading) {
     return (
-      <div className="wd-state" data-theme="dark">
+      <main className="wd-loading" data-theme="dark" aria-busy="true">
         <Seo title="Loading film — Big Day" path={`/work/${id}`} />
-        <p className="wd-state__text mono" role="status">
-          Retrieving film…
-        </p>
-      </div>
+        <div className="wd-loading__shell">
+          <span className="wd-loading__eyebrow mono">Archive / Film</span>
+          <div className="wd-loading__screen" aria-hidden="true" />
+          <div className="wd-loading__copy" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <p className="wd-loading__status mono" role="status">
+            Retrieving film details…
+          </p>
+        </div>
+      </main>
     );
   }
 
@@ -224,6 +263,16 @@ export default function WorkDetail() {
             <ArrowLeft size={15} aria-hidden="true" />
             Return to the archive
           </Link>
+          {loadError && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            >
+              <RefreshCw size={15} aria-hidden="true" />
+              Try again
+            </button>
+          )}
         </div>
       </div>
     );
@@ -265,13 +314,12 @@ export default function WorkDetail() {
 
       {/* ── Theatre ─────────────────────────────────────────────── */}
       <section className="wd-theatre" data-theme="dark" data-orientation={getOrientation(work)} aria-label="Film viewer">
-        {work.thumbnail && (
-          <img
+        {(work.thumbnail || work.archiveBackup?.status === "ready") && (
+          <SafeThumbnail
             className="wd-theatre__ambient"
             src={work.thumbnail}
+            backup={work.archiveBackup}
             alt=""
-            aria-hidden="true"
-            decoding="async"
           />
         )}
         <div className="wd-theatre__shell">

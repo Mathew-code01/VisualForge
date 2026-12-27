@@ -9,6 +9,7 @@ import {
 } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import SmartVideo from "../SmartVideo";
+import SafeThumbnail from "../SafeThumbnail.jsx";
 import { formatDuration } from "../../utils/media";
 import { getAspectCss, getOrientation } from "../../utils/orientation";
 import "../../styles/components/hero-screen.css";
@@ -68,13 +69,12 @@ export default function HeroScreen({
       onPointerMove={onMove}
       onPointerLeave={onLeave}
     >
-      {hero?.thumbnail && (
-        <img
+      {(hero?.thumbnail || hero?.archiveBackup?.status === "ready") && (
+        <SafeThumbnail
           className="hs__ambient"
           src={hero.thumbnail}
+          backup={hero.archiveBackup}
           alt=""
-          aria-hidden="true"
-          decoding="async"
         />
       )}
 

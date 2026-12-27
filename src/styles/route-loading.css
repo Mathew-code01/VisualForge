@@ -1,0 +1,109 @@
+.route-loading__shell {
+  width: min(100%, 980px);
+}
+
+.route-loading__eyebrow,
+.route-loading__label {
+  display: block;
+  color: var(--paper-text-muted);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.route-loading__eyebrow {
+  margin-bottom: 18px;
+}
+
+.route-loading__stage,
+.route-loading__copy span {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.035));
+}
+
+.route-loading__stage::after,
+.route-loading__copy span::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  transform: translateX(-100%);
+  animation: route-loading-shimmer 1.8s ease-in-out infinite;
+}
+
+.route-loading__stage {
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+}
+
+.route-loading__copy {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 540px);
+  margin-top: 28px;
+}
+
+.route-loading__copy span {
+  height: 10px;
+  border-radius: 2px;
+}
+
+.route-loading__copy span:nth-child(2) {
+  width: 82%;
+}
+
+.route-loading__copy span:nth-child(3) {
+  width: 58%;
+}
+
+.route-loading__label {
+  margin-top: 20px;
+}
+
+.route-error {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  padding: 48px max(var(--layout-gutter, 24px), calc((100vw - 980px) / 2));
+  background: var(--ink-canvas);
+  color: var(--paper-text);
+}
+
+.route-error h1 {
+  max-width: 680px;
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.05;
+}
+
+.route-error p {
+  max-width: 520px;
+  margin: 0;
+  color: var(--paper-text-muted);
+  line-height: 1.7;
+}
+
+@keyframes route-loading-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (max-width: 640px) {
+  .route-loading__stage {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-loading__stage::after,
+  .route-loading__copy span::after {
+    animation: none;
+  }
+}

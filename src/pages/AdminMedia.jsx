@@ -4,6 +4,7 @@ import { Check, ExternalLink, Film, RefreshCw, Save, Trash2, X } from "lucide-re
 
 import Seo from "../components/Seo";
 import AdminNavigation from "../components/admin/AdminNavigation.jsx";
+import SafeThumbnail from "../components/SafeThumbnail.jsx";
 import { LoadingState, SectionHeader } from "../components/admin/AdminShared.jsx";
 import { getVideos } from "../firebase/uploadVideo.js";
 import {
@@ -12,6 +13,7 @@ import {
   invalidateMediaPlacementsCache,
 } from "../hooks/useMediaPlacements.js";
 import { saveAdminMediaPlacements } from "../services/adminService.js";
+import { getAspectCss, getOrientation } from "../utils/orientation.js";
 import "../styles/pages/admincms.css";
 
 const SINGLE_SLOTS = [
@@ -214,9 +216,17 @@ export default function AdminMedia() {
                             </Link>
                           </div>
 
-                          <div className="cms-placement-preview">
+                          <div
+                            className="cms-placement-preview"
+                            data-orientation={assigned ? getOrientation(assigned) : "landscape"}
+                            style={assigned ? { aspectRatio: getAspectCss(assigned) } : undefined}
+                          >
                             {assigned?.thumbnail ? (
-                              <img src={assigned.thumbnail} alt="" />
+                              <SafeThumbnail
+                                src={assigned.thumbnail}
+                                backup={assigned.archiveBackup}
+                                alt=""
+                              />
                             ) : (
                               <div className="cms-placement-empty">
                                 <Film size={20} aria-hidden="true" />
@@ -227,6 +237,15 @@ export default function AdminMedia() {
                                 </span>
                               </div>
                             )}
+                            <span className="cms-placement-format mono">
+                              {assigned
+                                ? getOrientation(assigned) === "portrait"
+                                  ? "VERTICAL / 9:16"
+                                  : getOrientation(assigned) === "square"
+                                    ? "SQUARE / 1:1"
+                                    : "WIDESCREEN"
+                                : "AUTO SELECT"}
+                            </span>
                           </div>
 
                           <label className="admin-field">
@@ -238,7 +257,7 @@ export default function AdminMedia() {
                               <option value="">Automatic (most recent / featured)</option>
                               {videos.map((video) => (
                                 <option key={video.id} value={video.id}>
-                                  {video.title || "Untitled"} — {video.category || "Film"}
+                                  {video.title || "Untitled"} — {video.category || "Film"} · {getOrientation(video) === "portrait" ? "Vertical" : getOrientation(video) === "square" ? "Square" : "Widescreen"}
                                   {video.status && video.status !== "active" ? ` (${video.status})` : ""}
                                 </option>
                               ))}
@@ -298,7 +317,11 @@ export default function AdminMedia() {
                           >
                             <div className="cms-pick-tile__thumb">
                               {video.thumbnail ? (
-                                <img src={video.thumbnail} alt="" loading="lazy" />
+                                <SafeThumbnail
+                                  src={video.thumbnail}
+                                  backup={video.archiveBackup}
+                                  alt=""
+                                />
                               ) : (
                                 <div className="cms-placement-empty">
                                   <Film size={16} aria-hidden="true" />

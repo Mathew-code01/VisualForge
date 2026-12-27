@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import Seo from "../components/Seo";
+import SafeThumbnail from "../components/SafeThumbnail.jsx";
 import AdminNavigation from "../components/admin/AdminNavigation.jsx";
 import {
   Badge,
@@ -378,13 +379,9 @@ export default function AdminPublitioImports() {
                       key={asset.id}
                     >
                       <div className="publitio-import-card__image">
-                        <img
+                        <SafeThumbnail
                           src={asset.thumbnail || videoPlaceholder}
                           alt=""
-                          loading="lazy"
-                          onError={(event) => {
-                            event.currentTarget.src = videoPlaceholder;
-                          }}
                         />
                         <span className="publitio-import-card__duration">
                           {asset.duration === null

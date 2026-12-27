@@ -1,83 +1,174 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  MotionConfig,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { getVideos } from "../firebase/uploadVideo.js";
 import { selectPublicVideos } from "../firebase/publicVideos.js";
-import { formatDuration, sortProjects } from "../utils/media.js";
 import {
-  VIEWPORT_ONCE,
-  fadeUp,
-  heroContainer,
-  heroItem,
-  staggerContainer,
-  staggerItem,
-} from "../utils/motion.js";
+  formatDuration,
+  sortProjects,
+} from "../utils/media.js";
+import { getAspectRatio, getOrientation } from "../utils/orientation.js";
 import useSiteContent from "../hooks/useSiteContent.js";
 import useMediaPlacements, {
   resolvePlacedVideo,
   resolveShowcaseVideos,
 } from "../hooks/useMediaPlacements.js";
 import SmartVideo from "../components/SmartVideo";
+import SafeThumbnail from "../components/SafeThumbnail.jsx";
 import Seo from "../components/Seo";
-import AmbientDepthCanvas from "../components/motion/AmbientDepthCanvas";
-import CinematicFrame from "../components/motion/CinematicFrame";
-import SpatialShowcase from "../components/motion/SpatialShowcase";
-import HeroScreen from "../components/home/HeroScreen";
-import LayerScene from "../components/home/LayerScene";
-import ProcessTimeline from "../components/home/ProcessTimeline";
-import ClosingFan from "../components/home/ClosingFan";
-import { getAspectCss, getOrientation } from "../utils/orientation";
-import "../styles/pages/home-cinema.css";
-import "../styles/pages/homeExperience.css";
+import "../styles/pages/home-stage.css";
 
-function ProjectPoster({ project, index }) {
-  const orientation = getOrientation(project);
-  const durationLabel = formatDuration(project.duration);
+/* Set to false while your video host is out of bandwidth. */
+const AUTOPLAY = true;
+const EASE = [0.16, 1, 0.3, 1];
+const WHATSAPP =
+  "https://wa.me/2349065692168?text=Hello%20Mathew,%20I%20saw%20your%20work%20on%20BigDay%20and%20would%20like%20to%20discuss%20a%20project.";
+const titleOf = (v) => v.title || "Untitled video";
+
+const SERVICES = [
+  ["Strategy", "Define the message before designing the solution.", "strategy"],
+  [
+    "Brand Identity",
+    "Brands people instantly recognise and trust.",
+    "brand-identity",
+  ],
+  [
+    "Communication",
+    "Motion, campaigns and explainers that connect.",
+    "communication",
+  ],
+  [
+    "Digital Experiences",
+    "Products and websites built for long-term growth.",
+    "digital-experiences",
+  ],
+];
+const STEPS = [
+  ["Discover", "We learn your story and goals."],
+  ["Plan", "We map the edit before we cut."],
+  ["Edit", "We shape footage into film."],
+  ["Deliver", "Polished and on time."],
+];
+const STATS = [
+  ["500+", "Videos edited"],
+  ["50+", "Clients"],
+  ["4K", "Quality delivery"],
+];
+
+/* Shared motion variants */
+const group = { hidden: {}, show: { transition: { staggerChildren: 0.12 } } };
+const rise = {
+  hidden: { opacity: 0, y: 60, rotateX: -35, transformPerspective: 900 },
+  show: {
+    opacity: 1,
+    y: 0,
+    rotateX: 0,
+    transformPerspective: 900,
+    transition: { duration: 0.9, ease: EASE },
+  },
+};
+const inView = {
+  initial: "hidden",
+  whileInView: "show",
+  viewport: { once: true, amount: 0.15 },
+};
+
+/* Muted video that plays only while on screen. */
+function AutoVideo({ video }) {
+  const reduce = useReducedMotion();
+  const allowed =
+    AUTOPLAY &&
+    !reduce &&
+    !navigator.connection?.saveData &&
+    video.displaySettings?.autoplay !== false;
 
   return (
-    <motion.article
-      className={`home-film home-film--${index + 1}`}
-      data-orientation={orientation}
-      variants={staggerItem}
+    <span className="st-media">
+      {allowed ? (
+        <SmartVideo project={video} className="st-embed" threshold={0.3} />
+      ) : video.thumbnail ? (
+        <SafeThumbnail
+          src={video.thumbnail}
+          backup={video.archiveBackup}
+          alt=""
+        />
+      ) : (
+        <span className="st-card">{titleOf(video)}</span>
+      )}
+    </span>
+  );
+}
+
+/* 3D tilt that follows the mouse. */
+function Tilt({ children, className = "" }) {
+  const reduce = useReducedMotion();
+  const rx = useSpring(0, { stiffness: 170, damping: 18 });
+  const ry = useSpring(0, { stiffness: 170, damping: 18 });
+  return (
+    <motion.div
+      className={className}
+      style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
+      whileHover={{ scale: 1.02 }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || reduce) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        rx.set((0.5 - (e.clientY - r.top) / r.height) * 10);
+        ry.set(((e.clientX - r.left) / r.width - 0.5) * 12);
+      }}
+      onPointerLeave={() => {
+        rx.set(0);
+        ry.set(0);
+      }}
     >
-      <Link
-        to={`/work/${project.id}`}
-        className="home-film__link"
-        aria-label={`View ${project.title || "film"}`}
-      >
-        <div className="home-film__image" style={{ aspectRatio: getAspectCss(project) }}>
-          {project.thumbnail ? (
-            <img src={project.thumbnail} alt="" loading="lazy" decoding="async" />
-          ) : (
-            <div className="home-film__no-poster" aria-hidden="true" />
-          )}
-          <span className="home-film__index mono">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          {durationLabel && (
-            <span className="home-film__duration mono">{durationLabel}</span>
-          )}
-        </div>
-        <div className="home-film__caption">
-          <div>
-            <h3>{project.title || "Untitled film"}</h3>
-            {(project.category || project.client) && (
-              <p>{[project.category, project.client].filter(Boolean).join(" · ")}</p>
-            )}
-          </div>
-          <ArrowUpRight size={18} aria-hidden="true" />
-        </div>
-      </Link>
-    </motion.article>
+      {children}
+    </motion.div>
+  );
+}
+
+function Pop({ children }) {
+  return (
+    <motion.span
+      className="st-pop"
+      whileHover={{ y: -5, scale: 1.05 }}
+      whileTap={{ scale: 0.94 }}
+      transition={{ type: "spring", stiffness: 350, damping: 14 }}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+function Heading({ id, kicker, children }) {
+  return (
+    <motion.header variants={group} {...inView}>
+      <motion.p className="vf-kicker" variants={rise}>
+        {kicker}
+      </motion.p>
+      <motion.h2 id={id} variants={rise}>
+        {children}
+      </motion.h2>
+    </motion.header>
   );
 }
 
 export default function Home() {
   const content = useSiteContent();
   const placements = useMediaPlacements();
+  const reduce = useReducedMotion();
   const [videos, setVideos] = useState([]);
   const [status, setStatus] = useState("loading");
+  const { scrollY, scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 28 });
+  const zoom = useTransform(scrollY, [0, 900], [1, 1.2]);
+  const lift = useTransform(scrollY, [0, 700], [0, -100]);
 
   useEffect(() => {
     let active = true;
@@ -88,7 +179,7 @@ export default function Home() {
         setStatus("ready");
       })
       .catch((error) => {
-        console.error("Home project load failed:", error);
+        console.error("Home video load failed:", error);
         if (active) setStatus("error");
       });
     return () => {
@@ -96,262 +187,222 @@ export default function Home() {
     };
   }, []);
 
-  const projects = useMemo(() => sortProjects(videos, "newest"), [videos]);
-  const hero = useMemo(
-    () => resolvePlacedVideo(projects, placements, "homeHero", "home"),
-    [projects, placements]
+  const library = useMemo(() => sortProjects(videos, "featured"), [videos]);
+  const placed = useMemo(
+    () => resolvePlacedVideo(library, placements, "homeHero", "home"),
+    [library, placements],
   );
   const selected = useMemo(
-    () => resolveShowcaseVideos(projects, placements, 4),
-    [projects, placements]
+    () => resolveShowcaseVideos(library, placements, 6),
+    [library, placements],
   );
-  const spatialProjects = useMemo(() => projects.slice(0, 7), [projects]);
-
-  // The layers scene needs a widescreen frame as its base; prefer one, fall back to anything with a poster.
-  const basePoster = useMemo(() => {
-    const pool = [...selected, ...(hero ? [hero] : []), ...projects].filter((p) => p?.thumbnail);
-    return pool.find((p) => getOrientation(p) === "landscape") || pool[0] || null;
-  }, [selected, hero, projects]);
+  const background =
+    [placed, ...library].find((v) => v && getOrientation(v) === "landscape") ||
+    placed;
 
   return (
-    <div className="home-experience">
-      <Seo
-        title={content.seo.siteTitle}
-        description={content.seo.defaultDescription}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className="st" data-theme="dark">
+        <Seo
+          title={content.seo.siteTitle}
+          description={content.seo.defaultDescription}
+        />
+        <motion.div
+          className="st-progress"
+          style={{ scaleX: progress }}
+          aria-hidden="true"
+        />
 
-      {/* ============================================================
-          1. DAYLIGHT EDITORIAL SCREENING HERO
-      ============================================================ */}
-      <section className="hero2" data-theme="light">
-        <AmbientDepthCanvas className="hero2__canvas" />
-
-        <div className="hero2__grid">
+        <section className="st-hero" aria-labelledby="st-title">
           <motion.div
-            className="hero2__copy"
-            variants={heroContainer}
-            initial="hidden"
-            animate="show"
+            className={`st-bg${background && getOrientation(background) !== "landscape" ? " st-bg--soft" : ""}`}
+            style={{ scale: reduce ? 1 : zoom }}
+            aria-hidden="true"
           >
-            <motion.p className="experience-kicker" variants={heroItem}>
-              <span aria-hidden="true" /> {content.home.kicker}
-            </motion.p>
-
-            <motion.h1 variants={heroItem}>
-              {content.home.headlineLine1}{" "}
-              <em>{content.home.headlineEmphasis}</em> {content.home.headlineLine2}
-            </motion.h1>
-
-            <motion.p className="hero2__lead" variants={heroItem}>
-              {content.home.subheadline}
-            </motion.p>
-
-            <motion.div className="hero2__actions" variants={heroItem}>
-              <Link to="/work" className="btn btn-primary btn-lg">
-                Explore Work <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-              {hero ? (
-                <Link to={`/work/${hero.id}`} className="btn btn-secondary btn-lg">
-                  Watch Featured Film <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-              ) : (
-                <Link to="/contact" className="btn btn-secondary btn-lg">
-                  Start a Project
-                </Link>
-              )}
+            {background && <AutoVideo key={background.id} video={background} />}
+          </motion.div>
+          <div className="st-shade" aria-hidden="true" />
+          <motion.div style={{ y: reduce ? 0 : lift }}>
+            <motion.div
+              className="st-copy"
+              variants={group}
+              initial="hidden"
+              animate="show"
+            >
+              <motion.p className="vf-kicker" variants={rise}>
+                Big Day Studio
+              </motion.p>
+              <h1 id="st-title">
+                <motion.span variants={rise}>Complex ideas deserve</motion.span>
+                <motion.span variants={rise}>
+                  <em>clear communication.</em>
+                </motion.span>
+              </h1>
+              <motion.p variants={rise}>
+                We help ambitious companies communicate ideas people understand
+                through strategy, design and visual storytelling.
+              </motion.p>
+              <motion.div className="st-actions" variants={rise}>
+                <Pop>
+                  <Link to="/contact" className="btn btn-primary btn-lg">
+                    Start a Project <ArrowUpRight size={17} />
+                  </Link>
+                </Pop>
+                <Pop>
+                  <Link to="/work" className="btn btn-secondary btn-lg">
+                    Explore Our Work
+                  </Link>
+                </Pop>
+              </motion.div>
             </motion.div>
           </motion.div>
-
-          <HeroScreen hero={hero} status={status} cinematic />
-        </div>
-
-        <div className="hero2__foot">
-          <span className="mono hero2__count">
-            {status === "ready" && projects.length > 0
-              ? `${String(projects.length).padStart(2, "0")} films in the archive`
-              : "Film archive"}
-          </span>
-          <a href="#spatial-reel" className="hero2__scroll" aria-label="Scroll to featured films">
-            <span className="mono">Scroll</span>
-            <ArrowDownRight size={18} aria-hidden="true" />
-          </a>
-        </div>
-      </section>
-
-      {/* ============================================================
-          2. 3D SPATIAL FILM SHOWCASE (Real Firestore Videos)
-      ============================================================ */}
-      {status === "ready" && spatialProjects.length > 0 && (
-        <section id="spatial-reel" className="home-spatial" data-theme="light">
-          <div className="home-spatial__shell">
-            <SpatialShowcase
-              projects={spatialProjects}
-              kicker="Interactive 3D showcase"
-              heading="Explore the films in motion."
-            />
-          </div>
+          <motion.a
+            href="#work"
+            className="st-scroll"
+            aria-label="Scroll to the work"
+            animate={{ y: [0, 10, 0] }}
+            transition={{ repeat: Infinity, duration: 1.5 }}
+          >
+            <ArrowDown size={18} />
+          </motion.a>
         </section>
-      )}
 
-      {/* Keep the existing post-production scene intact; it is the visual anchor
-          between the cinematic opening and the selected project edit. */}
-      <LayerScene
-        kicker="Post-production disciplines"
-        title={content.home.servicesTitle}
-        emphasis={content.home.servicesEmphasis}
-        description={content.home.servicesDescription}
-        services={content.services}
-        poster={(basePoster?.thumbnail) || ""}
-        posterPortrait={basePoster ? getOrientation(basePoster) !== "landscape" : false}
-      />
-
-      {/* ============================================================
-          3. SELECTED WORK — LIGHT EDITORIAL GRID
-      ============================================================ */}
-      <section
-        className="home-selected"
-        data-theme="light"
-        aria-labelledby="selected-heading"
-      >
-        <header className="home-selected__header">
-          <div>
-            <p className="experience-kicker experience-kicker--light">
-              <span aria-hidden="true" /> Selected archive
-            </p>
-            <h2 id="selected-heading">
-              {content.home.selectedTitle} <em>{content.home.selectedEmphasis}</em>
-            </h2>
-          </div>
-          <Link className="vf-link" to="/work">
-            View all {projects.length || ""} films <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </header>
-
-        {status === "loading" && (
-          <div className="home-film-grid" aria-label="Loading selected films">
-            {[1, 2, 3, 4].map((slot) => (
-              <div key={slot} className={`home-film home-film--${slot}`}>
-                <div className="home-film__image vf-skeleton" />
-              </div>
+        <div className="st-tape" aria-hidden="true">
+          <motion.div
+            animate={reduce ? undefined : { x: ["0%", "-50%"] }}
+            transition={{ repeat: Infinity, ease: "linear", duration: 24 }}
+          >
+            {Array.from({ length: 8 }, (_, i) => (
+              <span key={i}>Strategy ✳ Design ✳ Storytelling ✳</span>
             ))}
-          </div>
-        )}
-
-        {status === "error" && (
-          <p className="home-state" role="alert">
-            The film archive is temporarily unavailable. Please try the{" "}
-            <Link to="/work">Work page</Link> again shortly.
-          </p>
-        )}
-
-        {status === "ready" && selected.length === 0 && (
-          <div className="home-empty">
-            <p className="home-state">
-              There are no films published to this section yet.
-            </p>
-            <Link to="/work" className="vf-link">
-              Browse the work archive <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-        )}
-
-        {selected.length > 0 && (
-          <CinematicFrame>
-            <motion.div
-              className="home-film-grid"
-              variants={staggerContainer}
-              initial="hidden"
-              whileInView="show"
-              viewport={VIEWPORT_ONCE}
-            >
-              {selected.map((project, index) => (
-                <ProjectPoster key={project.id} project={project} index={index} />
-              ))}
-            </motion.div>
-          </CinematicFrame>
-        )}
-      </section>
-
-      {/* ============================================================
-          4. PROCESS
-      ============================================================ */}
-      <section className="home-approach" data-theme="light">
-        <p className="experience-kicker experience-kicker--light">
-          <span aria-hidden="true" /> A considered process
-        </p>
-        <div className="home-approach__body">
-          <h2>
-            {content.home.approachTitle}
-            <br />
-            <em>{content.home.approachEmphasis}</em>
-          </h2>
-          <div>
-            <p>{content.home.approachDescription}</p>
-            <Link to="/about" className="vf-link">
-              How we think <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
+          </motion.div>
         </div>
-        <ProcessTimeline steps={["Brief", "Shape", "Refine", "Finish"]} />
-      </section>
 
-      {/* ============================================================
-          5. STUDIO IDENTITY
-      ============================================================ */}
-      <section className="home-studio" data-theme="light">
-        <motion.div
-          className="home-studio__index"
-          initial="hidden"
-          whileInView="show"
-          viewport={VIEWPORT_ONCE}
-          variants={fadeUp}
+        <section
+          className="st-section"
+          id="work"
+          data-theme="light"
+          aria-labelledby="st-work"
         >
-          <p className="experience-kicker experience-kicker--light">
-            <span aria-hidden="true" /> {content.about.kicker}
-          </p>
-          <p className="mono">BIG DAY / STUDIO</p>
-        </motion.div>
-        <motion.div
-          className="home-studio__story"
-          initial="hidden"
-          whileInView="show"
-          viewport={VIEWPORT_ONCE}
-          variants={fadeUp}
-        >
-          <h2>
-            {content.about.headlineLine1} <em>{content.about.headlineEmphasis}</em>
-          </h2>
-          <div>
-            <p>{content.about.lead}</p>
-            <Link to="/about" className="vf-link">
-              About the studio <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* ============================================================
-          6. CLOSING CTA
-      ============================================================ */}
-      <section className="home-closing" data-theme="dark">
-        <div className="home-closing__glow" aria-hidden="true" />
-        <div className="home-closing__inner">
-          <div>
-            <p className="experience-kicker">
-              <span aria-hidden="true" /> {content.home.closingKicker}
+          <Heading id="st-work" kicker="Selected Work">
+            Stories crafted <em>frame by frame.</em>
+          </Heading>
+          {status !== "ready" && (
+            <p role="status">
+              {status === "loading"
+                ? "Loading work…"
+                : "The work couldn’t load. Please refresh."}
             </p>
-            <h2>
-              {content.home.closingTitle}
-              <br />
-              <em>{content.home.closingEmphasis}</em>
-            </h2>
+          )}
+          {status === "ready" && selected.length === 0 && (
+            <p>New work is on the way.</p>
+          )}
+          <ul className="st-wall">
+            {selected.map((v, i) => (
+              <motion.li
+                key={v.id}
+                style={{ "--r": getAspectRatio(v) }}
+                variants={rise}
+                {...inView}
+              >
+                <Tilt>
+                  <Link to={`/work/${v.id}`}>
+                    <span className="st-frame">
+                      <AutoVideo video={v} />
+                    </span>
+                    <small>
+                      {[
+                        String(i + 1).padStart(2, "0"),
+                        v.category,
+                        formatDuration(v.duration),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                    <strong>{titleOf(v)}</strong>
+                  </Link>
+                </Tilt>
+              </motion.li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="st-section" aria-labelledby="st-clarity">
+          <Heading id="st-clarity" kicker="How We Create Clarity">
+            Every great project begins with <em>understanding.</em>
+          </Heading>
+          <motion.div className="st-grid" variants={group} {...inView}>
+            {SERVICES.map(([name, text, slug]) => (
+              <motion.div key={slug} variants={rise}>
+                <Tilt className="st-panel">
+                  <h3>{name}</h3>
+                  <p>{text}</p>
+                  <Link to={`/services/${slug}`} className="vf-link">
+                    Learn More <ArrowUpRight size={15} />
+                  </Link>
+                </Tilt>
+              </motion.div>
+            ))}
+          </motion.div>
+        </section>
+
+        <section
+          className="st-section"
+          data-theme="light"
+          aria-labelledby="st-craft"
+        >
+          <Heading id="st-craft" kicker="The Craft">
+            Raw footage, <em>refined.</em>
+          </Heading>
+          <motion.ol className="st-grid" variants={group} {...inView}>
+            {STEPS.map(([name, text], i) => (
+              <motion.li key={name} className="st-step" variants={rise}>
+                <b>0{i + 1}</b>
+                <h3>{name}</h3>
+                <p>{text}</p>
+              </motion.li>
+            ))}
+          </motion.ol>
+        </section>
+
+        <section className="st-section" aria-labelledby="st-about">
+          <Heading id="st-about" kicker="About Big Day">
+            We don’t just edit footage. <em>We build cinema.</em>
+          </Heading>
+          <motion.div className="st-grid" variants={group} {...inView}>
+            {STATS.map(([number, label]) => (
+              <motion.div key={label} className="st-stat" variants={rise}>
+                <strong>{number}</strong>
+                <span>{label}</span>
+              </motion.div>
+            ))}
+          </motion.div>
+        </section>
+
+        <section className="st-section st-end" aria-labelledby="st-end">
+          <Heading id="st-end" kicker="Start a Conversation">
+            Have a project <em>in mind?</em>
+          </Heading>
+          <div className="st-actions">
+            <Pop>
+              <Link to="/contact" className="btn btn-primary btn-lg">
+                Start a Conversation <ArrowUpRight size={17} />
+              </Link>
+            </Pop>
+            <Pop>
+              <a
+                href={WHATSAPP}
+                className="btn btn-secondary btn-lg"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Talk on WhatsApp
+              </a>
+            </Pop>
           </div>
-          <Link to="/contact" className="btn btn-primary btn-lg">
-            Start a conversation <ArrowUpRight size={18} aria-hidden="true" />
-          </Link>
-        </div>
-        <ClosingFan projects={projects} />
-      </section>
-    </div>
+          <p>Ideas become powerful when people understand them.</p>
+        </section>
+      </div>
+    </MotionConfig>
   );
 }

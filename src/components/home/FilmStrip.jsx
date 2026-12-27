@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Film } from "lucide-react";
 import SmartVideo from "../SmartVideo";
+import SafeThumbnail from "../SafeThumbnail.jsx";
 import { formatDuration } from "../../utils/media";
 import { getAspectCss, getOrientation } from "../../utils/orientation";
 
@@ -119,12 +120,11 @@ export default function FilmStrip({ projects, label = "Film archive reel" }) {
                 >
                   <div className="reel__frame" style={{ aspectRatio: getAspectCss(project) }}>
                     {project.thumbnail ? (
-                      <img
+                      <SafeThumbnail
                         className="reel__poster"
                         src={project.thumbnail}
+                        backup={project.archiveBackup}
                         alt=""
-                        loading="lazy"
-                        decoding="async"
                       />
                     ) : (
                       <div className="reel__poster reel__poster--empty" aria-hidden="true">

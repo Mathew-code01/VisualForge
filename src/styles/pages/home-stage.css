@@ -1,0 +1,50 @@
+/* Layout only: colours, type and buttons come from theme.css; motion lives in Home.jsx. */
+.st { overflow-x: clip; background: var(--ink-canvas); }
+.st ul, .st ol { list-style: none; margin: 0; padding: 0; }
+.st-progress { position: fixed; inset: 0 0 auto; height: 3px; z-index: calc(var(--z-header) + 1); transform-origin: left; background: var(--gradient-primary); }
+
+.st-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; place-content: center; justify-items: center; min-height: 100svh; padding: calc(var(--header-height) + 32px) var(--layout-gutter) 96px; text-align: center; }
+.st-bg { position: absolute; inset: 0; z-index: -2; }
+.st-bg--soft { filter: blur(22px) saturate(1.4); }
+.st-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(4,6,11,.75), rgba(4,6,11,.5) 50%, var(--ink-canvas)); }
+.st-copy { display: grid; justify-items: center; gap: var(--spacing-6); max-width: 1000px; }
+.st-hero h1 { font-size: clamp(2.5rem, min(7.5vw, 13vh), 6rem); }
+.st-hero h1 > span { display: block; }
+.st-copy > p:not(.vf-kicker) { max-width: 54ch; }
+.st-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-4); }
+.st-pop { display: inline-grid; }
+.st-scroll { position: absolute; bottom: 24px; left: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--border-strong); border-radius: 50%; }
+
+.st-tape { overflow: hidden; padding: var(--spacing-4) 0; background: var(--brand-blue); font-weight: var(--font-bold); font-size: clamp(1rem, 2vw, 1.5rem); white-space: nowrap; }
+.st-tape > div { display: flex; width: max-content; }
+.st-tape span { padding-right: .5em; }
+
+.st-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-9); padding: var(--section-padding) var(--layout-gutter); }
+.st-section header { display: grid; justify-items: start; gap: var(--spacing-4); }
+.st-section h2 { max-width: 20ch; }
+
+/* Justified rows: each video keeps its own shape (--r) and rows share a height. */
+.st .st-wall { --row: 340px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--spacing-7) var(--spacing-5); }
+.st-wall li { flex: var(--r) 1 calc(var(--r) * var(--row)); max-width: calc(var(--r) * var(--row) * 1.4); min-width: 0; }
+.st-wall a { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-1); }
+.st-wall small { color: var(--accent); }
+.st-frame { position: relative; display: block; aspect-ratio: var(--r); overflow: hidden; margin-bottom: var(--spacing-2); border-radius: var(--radius-lg); background: var(--ink-muted); box-shadow: var(--shadow-md); }
+.st-media, .st-media > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-media img, .st-media video, .st-media .st-embed * { object-fit: cover; }
+.st-media > .st-embed { position: absolute; pointer-events: none; }
+.st-embed iframe { width: 100%; height: 100%; }
+.st-card { display: grid; place-items: center; padding: var(--spacing-4); text-align: center; color: var(--paper-text); background: var(--gradient-dark-blue); }
+
+.st .st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--spacing-5); }
+.st-panel { display: grid; align-content: start; justify-items: start; gap: var(--spacing-3); height: 100%; padding: var(--spacing-7); border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--bg-elevated); box-shadow: var(--shadow-md); }
+.st-step { display: grid; align-content: start; gap: var(--spacing-2); padding-top: var(--spacing-5); border-top: 2px solid var(--brand-blue); }
+.st-step b { font-size: var(--text-4xl); color: var(--accent); }
+.st-stat { display: grid; gap: var(--spacing-2); }
+.st-stat strong { font-size: clamp(3rem, 7vw, 5rem); line-height: 1; color: var(--accent); }
+.st-end { justify-items: center; text-align: center; background: var(--gradient-dark-blue); }
+.st-end header { justify-items: center; }
+
+@media (max-width: 640px) {
+  .st .st-wall { --row: 230px; gap: var(--spacing-6) var(--spacing-3); }
+  .st-actions, .st-actions .st-pop { width: 100%; }
+}

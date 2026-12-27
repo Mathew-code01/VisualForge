@@ -11,10 +11,14 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
 import ProtectedRouteWrapper from "./components/ProtectedRouteWrapper";
+import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
+import "./styles/route-loading.css";
 
-// Dev-server only: shows which branch/commit this page is running, so a stale
-// preview (wrong branch, old build, cached bundle) is obvious at a glance.
-if (import.meta.env.DEV && typeof document !== "undefined") {
+if (
+  import.meta.env.DEV &&
+  import.meta.env.VITE_SHOW_BUILD_BADGE === "true" &&
+  typeof document !== "undefined"
+) {
   const badge = document.createElement("div");
   badge.id = "vf-build-badge";
   badge.textContent = `VisualForge · ${__VF_BRANCH__} @ ${__VF_BUILD__}`;
@@ -119,9 +123,26 @@ const router = createBrowserRouter([
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <AuthProvider>
-      <Suspense fallback={<div className="route-loading" role="status">Loading page…</div>}>
-        <RouterProvider router={router} />
-      </Suspense>
+      <RouteErrorBoundary>
+        <Suspense
+          fallback={
+            <main className="route-loading" role="status" aria-busy="true">
+              <div className="route-loading__shell">
+                <span className="route-loading__eyebrow mono">Big Day / Moving image studio</span>
+                <div className="route-loading__stage" aria-hidden="true" />
+                <div className="route-loading__copy" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <span className="route-loading__label">Preparing the page</span>
+              </div>
+            </main>
+          }
+        >
+          <RouterProvider router={router} />
+        </Suspense>
+      </RouteErrorBoundary>
     </AuthProvider>
   </StrictMode>
 );

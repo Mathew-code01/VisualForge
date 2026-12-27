@@ -56,6 +56,62 @@
   line-height: 1.7;
 }
 
+.wd-loading {
+  min-height: 72svh;
+  padding: calc(var(--header-height) + 28px) var(--wd-gutter, var(--layout-gutter)) 72px;
+  background: var(--ink-canvas);
+  color: var(--paper-text);
+}
+.wd-loading__shell {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+}
+.wd-loading__eyebrow,
+.wd-loading__status {
+  color: var(--paper-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+}
+.wd-loading__eyebrow { display: block; margin-bottom: 16px; }
+.wd-loading__screen,
+.wd-loading__copy span {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, rgba(255,255,255,.035), rgba(255,255,255,.09), rgba(255,255,255,.035));
+}
+.wd-loading__screen {
+  width: min(100%, 980px);
+  aspect-ratio: 16 / 9;
+  margin-inline: auto;
+  border-radius: clamp(10px, 1.2vw, 16px);
+  background-color: #111;
+}
+.wd-loading__screen::after,
+.wd-loading__copy span::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent);
+  transform: translateX(-100%);
+  animation: wd-loading-shimmer 1.8s ease-in-out infinite;
+}
+.wd-loading__copy {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 520px);
+  margin-top: 28px;
+}
+.wd-loading__copy span { height: 10px; border-radius: 2px; }
+.wd-loading__copy span:nth-child(2) { width: 78%; }
+.wd-loading__copy span:nth-child(3) { width: 48%; }
+.wd-loading__status { margin: 18px 0 0; }
+@keyframes wd-loading-shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .wd-loading__screen::after,
+  .wd-loading__copy span::after { animation: none; }
+}
+
 /* ── Theatre ────────────────────────────────────────────────────────────── */
 .wd-theatre {
   position: relative;
@@ -540,4 +596,36 @@
   .wd-theatre[data-orientation="portrait"] .wd-stage,
   .wd-theatre[data-orientation="square"] .wd-stage { grid-template-columns: minmax(0, 1fr); }
   .wd-theatre[data-orientation="portrait"] .wd-screen { width: min(100%, 420px); }
+}
+
+
+/* The detail player keeps the full vertical composition inside a restrained handset bezel. */
+.wd-player[data-orientation="portrait"] {
+  width: min(100%, 440px);
+  margin-inline: auto;
+  padding: 12px 10px;
+  aspect-ratio: auto !important;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 38px;
+  background: linear-gradient(145deg, #292d34, #080a0e 78%);
+  box-shadow: 0 28px 80px rgba(0,0,0,.28);
+}
+.wd-player[data-orientation="portrait"] .wd-player__media,
+.wd-player[data-orientation="portrait"] .wd-player__veil {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  border-radius: 27px;
+  background: #050608;
+}
+.wd-player[data-orientation="portrait"] .wd-player__veil {
+  position: absolute;
+  inset: 12px 10px;
+  width: auto;
+  height: auto;
+}
+.wd-player[data-orientation="portrait"] .wd-player__media {
+  object-fit: contain;
 }

@@ -677,3 +677,37 @@
 }
 
 .work-deck > * { width: min(100%, var(--content-wide)); margin-inline: auto; padding-inline: var(--layout-gutter); }
+
+
+/* Portrait projects are presented as individual vertical screens, not cropped landscape tiles. */
+.work-card[data-orientation="portrait"] .work-card__media {
+  width: min(100%, 270px);
+  margin-inline: auto;
+  padding: 9px 8px;
+  aspect-ratio: auto !important;
+  border: 1px solid rgba(20, 22, 26, .16);
+  border-radius: 30px;
+  background: linear-gradient(145deg, #272a30, #090b0f 76%);
+  box-shadow: 0 18px 48px rgba(10, 14, 22, .13);
+}
+.work-card[data-orientation="portrait"] .work-card__media .smart-video {
+  aspect-ratio: 9 / 16;
+  height: auto;
+  border-radius: 22px;
+  background: #080a0e;
+}
+.work-card[data-orientation="portrait"] .work-card__media :is(.smart-video__media, .smart-video__poster) {
+  object-fit: contain;
+  border-radius: 22px;
+}
+.work-card[data-orientation="portrait"] .work-card__body {
+  width: min(100%, 270px);
+  margin-inline: auto;
+}
+.work-card[data-orientation="square"] .work-card__media {
+  width: min(100%, 360px);
+  margin-inline: auto;
+}
+.work-card[data-orientation="square"] .work-card__media :is(.smart-video__media, .smart-video__poster) {
+  object-fit: contain;
+}

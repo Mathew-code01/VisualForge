@@ -3,6 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import multer from "multer";
 import crypto from "crypto";
+import os from "node:os";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -18,6 +19,7 @@ import { createEnquiriesHandlers } from "./functions/enquiries.js";
 import { createContentHandlers } from "./functions/content.js";
 import { createMediaPlacementsHandlers } from "./functions/mediaPlacements.js";
 import { createPublitioLibraryHandlers } from "./functions/publitioLibrary.js";
+import { createArchiveBackupHandlers } from "./functions/archiveBackups.js";
 import { checkAdmin } from "./middleware/auth.js";
 
 dotenv.config();
@@ -27,6 +29,8 @@ const allowedVideoTypes = new Set([
   "video/webm",
   "video/quicktime",
 ]);
+const MAX_ARCHIVE_UPLOAD_BYTES = 625 * 1024 * 1024 * 1024;
+const ARCHIVE_REQUEST_TIMEOUT_MS = 6 * 60 * 60 * 1000;
 
 export function createApp({
   authMiddleware = checkAdmin,
@@ -41,6 +45,7 @@ export function createApp({
   contentHandlers = createContentHandlers(),
   mediaPlacementsHandlers = createMediaPlacementsHandlers(),
   publitioLibraryHandlers = createPublitioLibraryHandlers({ db }),
+  archiveBackupHandlers = createArchiveBackupHandlers({ db }),
 } = {}) {
   const app = express();
 
@@ -69,6 +74,23 @@ export function createApp({
       return callback(err);
     },
   });
+  const archiveUpload = multer({
+    dest: os.tmpdir(),
+    limits: { fileSize: MAX_ARCHIVE_UPLOAD_BYTES, files: 1 },
+    fileFilter: (_req, file, callback) => {
+      if (allowedVideoTypes.has(file.mimetype)) return callback(null, true);
+      const err = new Error("Unsupported video file type. Use MP4, WebM, or MOV.");
+      err.statusCode = 400;
+      return callback(err);
+    },
+  });
+  const receiveArchiveSource = (req, res, next) => {
+    archiveUpload.single("file")(req, res, (error) => {
+      if (!error) return next();
+      Promise.resolve(archiveBackupHandlers.failTransfer(req, res, error)).catch(next);
+      return undefined;
+    });
+  };
 
   // Health & configuration status (non-sensitive booleans only)
   app.get("/api/health", (_req, res) => {
@@ -89,6 +111,10 @@ export function createApp({
   app.get("/api/content", contentHandlers.getContent);
   app.get("/api/media-placements", mediaPlacementsHandlers.getPlacements);
   app.post("/api/contact", contact);
+  app.post(
+    "/api/public/videos/:videoId/playback",
+    archiveBackupHandlers.recordPlayback
+  );
 
   // Admin CMS, media placements & enquiry management
   app.put("/api/admin/content", authMiddleware, contentHandlers.updateContent);
@@ -156,6 +182,26 @@ export function createApp({
   app.post("/api/uploadVimeo", authMiddleware, vimeoUpload);
   app.post("/api/deleteVimeo", authMiddleware, vimeoDelete);
 
+  app.get("/api/admin/archive/status", authMiddleware, archiveBackupHandlers.status);
+  app.get("/api/admin/archive/backups", authMiddleware, archiveBackupHandlers.list);
+  app.post(
+    "/api/admin/archive/backups/:videoId/start",
+    authMiddleware,
+    archiveBackupHandlers.beginUpload
+  );
+  app.post(
+    "/api/admin/archive/backups/:videoId/source",
+    authMiddleware,
+    archiveBackupHandlers.transferHeartbeat,
+    receiveArchiveSource,
+    archiveBackupHandlers.receiveUpload
+  );
+  app.post(
+    "/api/admin/archive/backups/:videoId/retry",
+    authMiddleware,
+    archiveBackupHandlers.retry
+  );
+
   // Centralized error handler (including Multer file limit/type errors)
   app.use((err, _req, res, _next) => {
     void _next;
@@ -184,10 +230,13 @@ const isMainModule =
 
 if (isMainModule) {
   const PORT = process.env.PORT || 3000;
-  const app = createApp();
-  app.listen(PORT, () => {
+  const archiveBackupHandlers = createArchiveBackupHandlers({ db });
+  const app = createApp({ archiveBackupHandlers });
+  const server = app.listen(PORT, () => {
     console.log(`VisualForge API running on port ${PORT}`);
+    archiveBackupHandlers.startWorker();
   });
+  server.requestTimeout = ARCHIVE_REQUEST_TIMEOUT_MS;
 }
 
 export default createApp;

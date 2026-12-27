@@ -34,6 +34,25 @@
   z-index: 1;
 }
 
+.smart-video__error {
+  position: absolute;
+  z-index: 2;
+  right: 16px;
+  bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 8px 10px;
+  border: 1px solid rgba(244, 242, 237, 0.18);
+  background: rgba(10, 11, 10, 0.76);
+  color: rgba(244, 242, 237, 0.78);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.safe-thumbnail--empty {
+  background: linear-gradient(135deg, #1b1c18 0%, #262722 100%);
+}
+
 iframe.smart-video__media {
   pointer-events: none;
 }
