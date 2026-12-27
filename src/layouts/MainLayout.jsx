@@ -7,6 +7,7 @@ import PageTransition from "../components/layout/PageTransition";
 import ScrollToTop from "../components/ScrollToTop";
 import ScrollProgress from "../components/motion/ScrollProgress";
 import SitePreloader from "../components/motion/SitePreloader";
+import RouteLoadingOverlay from "../components/layout/RouteLoadingOverlay";
 import ErrorBoundary from "../components/ErrorBoundary";
 import Seo from "../components/Seo";
 import "../styles/pages/publicSiteRefresh.css";
@@ -45,11 +46,7 @@ const ROUTE_META = {
 };
 
 function RouteFallback() {
-  return (
-    <div className="route-loading" role="status" aria-live="polite">
-      Loading page…
-    </div>
-  );
+  return <RouteLoadingOverlay label="Preparing the page" delayMs={140} />;
 }
 
 export default function MainLayout() {
@@ -71,7 +68,7 @@ export default function MainLayout() {
         <SitePreloader />
         <SiteHeader />
         <PageTransition>
-          <ErrorBoundary>
+          <ErrorBoundary key={pathname}>
             <Suspense fallback={<RouteFallback />}>
               <Outlet />
             </Suspense>

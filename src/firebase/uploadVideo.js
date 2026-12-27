@@ -67,7 +67,9 @@ function persistVideoSnapshot(snapshot) {
 function ensureVideoSnapshotListener() {
   if (videosUnsubscribe) return;
   videosQuery ||= query(collection(db, "videos"), orderBy("createdAt", "desc"));
+  let rejectInitial = null;
   initialVideosSnapshot = new Promise((resolve, reject) => {
+    rejectInitial = reject;
     let firstSnapshot = true;
     videosUnsubscribe = onSnapshot(
       videosQuery,
@@ -82,10 +84,9 @@ function ensureVideoSnapshotListener() {
       (error) => {
         console.error("[videos] Live metadata refresh failed:", error);
         videosUnsubscribe = null;
-        initialVideosSnapshot = null;
         if (firstSnapshot) {
           firstSnapshot = false;
-          reject(error);
+          rejectInitial(error);
         }
         scheduleVideoListenerRetry();
       }
@@ -171,7 +172,10 @@ async function adminJsonRequest(path, options = {}) {
     throw new Error(`Backend returned an unreadable response (${response.status}).`);
   }
   if (!response.ok || !data.success) {
-    throw new Error(data.error || `Request failed (${response.status}).`);
+    const error = new Error(data.error || `Request failed (${response.status}).`);
+    error.status = response.status;
+    error.code = data.code || "";
+    throw error;
   }
   return data;
 }
@@ -595,8 +599,15 @@ export async function getVideos() {
   }
   ensureVideoSnapshotListener();
   if (cachedVideos) return cachedVideos;
-  if (initialVideosSnapshot) return initialVideosSnapshot;
-  return [];
+  if (initialVideosSnapshot) {
+    try {
+      return await initialVideosSnapshot;
+    } catch (error) {
+      if (cachedVideos) return cachedVideos;
+      throw error;
+    }
+  }
+  throw new Error("Video metadata is temporarily unavailable.");
 }
 
 export function getCachedVideo(videoId) {

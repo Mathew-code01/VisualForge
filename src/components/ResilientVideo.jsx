@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import VimeoPlayer from "@vimeo/player";
 import { apiUrl } from "../config/api.js";
 import {
-  buildVimeoEmbedUrl,
   getMediaPlatform,
   resolveVimeoId,
 } from "../utils/media.js";
@@ -18,6 +17,7 @@ import {
   getPlaybackFailureTransition,
   getVerifiedArchivePlaybackUrl,
   isUnexpectedProviderMedia,
+  probePrimaryMedia,
   PLAYBACK_STARTUP_TIMEOUT_MS,
 } from "../utils/videoPlayback.js";
 
@@ -93,10 +93,10 @@ export default function ResilientVideo({
   loop = false,
   playsInline = true,
   preload = "metadata",
-  ambient = false,
   title,
   onReady,
   onError,
+  onAutoplayBlocked,
   onTimeUpdate,
   resetOnPause = false,
 }) {
@@ -126,9 +126,17 @@ export default function ResilientVideo({
     backupUrl
   );
   const [activeProvider, setActiveProvider] = useState(initialSession.provider);
+  const src =
+    activeProvider === ARCHIVE_PLAYBACK_PROVIDER
+      ? backupUrl
+      : currentProject?.url || "";
   const [failed, setFailed] = useState(initialSession.failed);
   const [renderVersion, setRenderVersion] = useState(0);
   const [fallbackAutoplay, setFallbackAutoplay] = useState(false);
+  const [primaryProbePending, setPrimaryProbePending] = useState(
+    () => Boolean(backupUrl && primaryProvider !== "vimeo")
+  );
+  const [mediaReady, setMediaReady] = useState(false);
   const failedProviders = useRef(initialSession.failures);
   const mediaRef = useRef(null);
   const iframeRef = useRef(null);
@@ -139,9 +147,39 @@ export default function ResilientVideo({
   const backupUrlRef = useRef(backupUrl);
   const onErrorRef = useRef(onError);
   const onReadyRef = useRef(onReady);
+  const onAutoplayBlockedRef = useRef(onAutoplayBlocked);
   backupUrlRef.current = backupUrl;
   onErrorRef.current = onError;
   onReadyRef.current = onReady;
+  onAutoplayBlockedRef.current = onAutoplayBlocked;
+
+  useEffect(() => {
+    if (
+      !backupUrl ||
+      primaryProvider === "vimeo" ||
+      activeProvider !== primaryProvider ||
+      !currentProject?.url
+    ) {
+      setPrimaryProbePending(false);
+      return undefined;
+    }
+    setPrimaryProbePending(true);
+    let disposed = false;
+    probePrimaryMedia(currentProject, currentProject.url).then((decision) => {
+      if (disposed) return;
+      if (!decision.usable) {
+        setFallbackAutoplay(playRequested.current || autoplay);
+        currentProvider.current = ARCHIVE_PLAYBACK_PROVIDER;
+        failedProviders.current.add(primaryProvider);
+        setActiveProvider(ARCHIVE_PLAYBACK_PROVIDER);
+        setRenderVersion((version) => version + 1);
+      }
+      setPrimaryProbePending(false);
+    });
+    return () => {
+      disposed = true;
+    };
+  }, [activeProvider, autoplay, backupUrl, currentProject, primaryProvider]);
 
   useEffect(() => {
     currentProvider.current = activeProvider;
@@ -208,6 +246,27 @@ export default function ResilientVideo({
     startupTimer.current = null;
   }, []);
 
+  const retryCurrentVideo = useCallback(() => {
+    if (currentProject?.id) {
+      failedProvidersByVideo.delete(currentProject.id);
+      const storage = browserStorage();
+      if (storage) {
+        clearProviderFailure(storage, currentProject.id, primaryProvider);
+        clearProviderFailure(storage, currentProject.id, ARCHIVE_PLAYBACK_PROVIDER);
+      }
+    }
+    failedProviders.current = new Set();
+    playRequested.current = false;
+    setFallbackAutoplay(false);
+    setFailed(false);
+    setActiveProvider(primaryProvider);
+    setPrimaryProbePending(Boolean(
+      backupUrl &&
+      primaryProvider !== "vimeo"
+    ));
+    setRenderVersion((version) => version + 1);
+  }, [backupUrl, currentProject?.id, primaryProvider]);
+
   const failProvider = useCallback((reason) => {
     const provider = currentProvider.current;
     if (failedProviders.current.has(provider)) return;
@@ -271,38 +330,54 @@ export default function ResilientVideo({
   useEffect(() => () => clearStartupTimer(), [clearStartupTimer]);
 
   useEffect(() => {
-    if (
-      activeProvider !== ARCHIVE_PLAYBACK_PROVIDER ||
-      (!playRequested.current && !autoplay)
-    ) {
+    if (activeProvider === "vimeo" || primaryProbePending) return;
+    const node = mediaRef.current;
+    if (!node) return;
+    if (autoplay || fallbackAutoplay) {
+      if (node.paused) {
+        startStartupTimer();
+        const playPromise = node.play();
+        if (playPromise) {
+          playPromise.catch((error) => {
+            if (error?.name === "NotAllowedError") {
+              clearStartupTimer();
+              onAutoplayBlockedRef.current?.();
+            } else {
+              // AbortError / transient load interruption — let native onError handle real source failures.
+              clearStartupTimer();
+            }
+          });
+        }
+      }
       return;
     }
-    startStartupTimer();
-    const playPromise = mediaRef.current?.play();
-    if (playPromise) {
-      playPromise.catch((error) => {
-        if (error?.name !== "NotAllowedError") {
-          failProvider(playbackReason(error));
-        } else {
-          clearStartupTimer();
-        }
-      });
+    if (!controls && !node.paused) {
+      node.pause();
     }
   }, [
     activeProvider,
     autoplay,
     clearStartupTimer,
-    failProvider,
+    controls,
+    fallbackAutoplay,
+    primaryProbePending,
+    src,
     startStartupTimer,
   ]);
 
   useEffect(() => {
-    if (!controls && !autoplay && !fallbackAutoplay) mediaRef.current?.pause();
-  }, [activeProvider, autoplay, controls, fallbackAutoplay]);
-
-  useEffect(() => {
     if (activeProvider !== "vimeo" || !vimeoId || !iframeRef.current) return undefined;
-    const player = new VimeoPlayer(iframeRef.current);
+    const numericId = Number(vimeoId);
+    const player = new VimeoPlayer(iframeRef.current, {
+      id: Number.isFinite(numericId) ? numericId : undefined,
+      url: Number.isFinite(numericId) ? undefined : currentProject?.url,
+      autoplay,
+      muted,
+      loop,
+      controls,
+      responsive: true,
+      dnt: true,
+    });
     let disposed = false;
     const playStarted = () => startStartupTimer();
     const paused = () => {
@@ -339,6 +414,7 @@ export default function ResilientVideo({
             failProvider(playbackReason(playError));
           } else {
             clearStartupTimer();
+            onAutoplayBlockedRef.current?.();
           }
         });
       }
@@ -360,16 +436,19 @@ export default function ResilientVideo({
     activeProvider,
     autoplay,
     clearStartupTimer,
+    controls,
     currentProject?.id,
+    currentProject?.url,
     failProvider,
+    loop,
+    muted,
     startStartupTimer,
     vimeoId,
   ]);
 
-  const src =
-    activeProvider === ARCHIVE_PLAYBACK_PROVIDER
-      ? backupUrl
-      : currentProject?.url || "";
+  useEffect(() => {
+    setMediaReady(false);
+  }, [activeProvider, src]);
 
   const handleLoadedMetadata = (event) => {
     if (isUnexpectedProviderMedia(currentProject, event.currentTarget)) {
@@ -379,19 +458,32 @@ export default function ResilientVideo({
     onReadyRef.current?.();
   };
 
-  if (failed || (!src && !(activeProvider === "vimeo" && vimeoId))) return null;
+  if (failed) {
+    return (
+      <div className={`${className} resilient-video__error`} role="status">
+        <span>Preview unavailable</span>
+        <button type="button" onClick={retryCurrentVideo}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (
+    primaryProbePending ||
+    (!src && !(activeProvider === "vimeo" && vimeoId))
+  ) {
+    return null;
+  }
 
   if (activeProvider === "vimeo" && vimeoId) {
     return (
-      <iframe
+      <div
         key={`${vimeoId}:${renderVersion}`}
         ref={iframeRef}
         className={className}
-        src={buildVimeoEmbedUrl(vimeoId, { ambient, autoplay })}
-        title={title || currentProject?.title || "Video"}
-        allow="autoplay; fullscreen; picture-in-picture"
-        allowFullScreen={controls}
-        onError={() => failProvider("network")}
+        role="group"
+        aria-label={title || currentProject?.title || "Video"}
       />
     );
   }
@@ -403,14 +495,22 @@ export default function ResilientVideo({
       className={className}
       src={src}
       poster={currentProject?.thumbnail || undefined}
+      style={{ opacity: mediaReady ? 1 : 0 }}
       controls={controls}
       autoPlay={autoplay || fallbackAutoplay}
       muted={muted}
       loop={loop}
       playsInline={playsInline}
       preload={preload}
-      onLoadedMetadata={handleLoadedMetadata}
-      onLoadedData={() => onReadyRef.current?.()}
+      onLoadedMetadata={(event) => {
+        handleLoadedMetadata(event);
+        setMediaReady(true);
+      }}
+      onLoadedData={() => {
+        setMediaReady(true);
+        onReadyRef.current?.();
+      }}
+      onCanPlay={() => setMediaReady(true)}
       onPlay={startStartupTimer}
       onPlaying={() => {
         clearStartupTimer();

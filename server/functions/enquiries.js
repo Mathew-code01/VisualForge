@@ -1,4 +1,5 @@
 import admin, { db as defaultDb } from "../firebaseAdmin.js";
+import { structuredError } from "../utils/serviceError.js";
 
 const VALID_STATUSES = new Set(["new", "in_progress", "completed", "archived"]);
 
@@ -43,8 +44,16 @@ export function createEnquiriesHandlers({ db = defaultDb } = {}) {
 
       return res.json({ success: true, enquiries });
     } catch (err) {
-      console.error("Failed to list enquiries:", err.message);
-      return res.status(500).json({ success: false, error: "Could not load enquiries." });
+      console.error(
+        "[enquiries] List failed:",
+        structuredError(err, { operation: "list.enquiries" })
+      );
+      return res.status(500).json({
+        success: false,
+        error: "Could not load enquiries.",
+        code: "ENQUIRIES_LOAD_FAILED",
+        details: structuredError(err, { operation: "list.enquiries" }),
+      });
     }
   }
 

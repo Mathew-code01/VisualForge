@@ -153,9 +153,30 @@ export default function AdminVideos() {
       const result = await getArchiveBackups();
       setArchiveBackups(result.videos || []);
       setArchiveEnabled(Boolean(result.enabled));
+      setArchiveError(null);
     } catch (err) {
       console.error(err);
-      setArchiveError(err.message || "Could not load backup status.");
+      const status = Number(err.status || 0);
+      const code = err.code || "";
+      const message =
+        status === 401 || status === 403
+          ? "Authentication or administrator authorization failed. Sign in again and refresh."
+          : status === 429 || code === "BACKUP_STATUS_TEMPORARY"
+            ? "The backup status request was rate-limited or a Firebase/Google quota was exhausted."
+            : status >= 500
+              ? "The backend could not load backup status. This may be a server, Firestore, or quota issue."
+              : err.message || "The backup status service could not be reached.";
+      setArchiveError({
+        kind:
+          status === 401 || status === 403
+            ? "auth"
+            : status === 429 || code === "BACKUP_STATUS_TEMPORARY"
+              ? "quota"
+              : status >= 500
+                ? "server"
+                : "network",
+        message,
+      });
     } finally {
       setArchiveLoading(false);
     }
@@ -406,7 +427,11 @@ export default function AdminVideos() {
                     : "Backups are disabled until the server credentials, feature flag, and commercial-use confirmation are configured."}
                   {" "}Legacy videos need their original selected again; source videos are not kept on Render.
                 </p>
-                {archiveError && <p role="alert">{archiveError}</p>}
+                {archiveError && (
+                  <p role="alert" className={`archive-backups__error archive-backups__error--${archiveError.kind}`}>
+                    Backup status unavailable ({archiveError.kind}): {archiveError.message}
+                  </p>
+                )}
                 <div className="archive-backups__list">
                   {archiveBackups.map((video) => (
                     <article className="archive-backups__row" key={video.id}>
@@ -508,7 +533,7 @@ export default function AdminVideos() {
                       )}
                     </article>
                   ))}
-                  {!archiveLoading && archiveBackups.length === 0 && (
+                  {!archiveLoading && !archiveError && archiveBackups.length === 0 && (
                     <p>No videos found for backup management.</p>
                   )}
                 </div>

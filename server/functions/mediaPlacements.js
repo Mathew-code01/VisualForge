@@ -1,4 +1,6 @@
 import admin, { db as defaultDb } from "../firebaseAdmin.js";
+import { createRequestCache } from "../utils/requestCache.js";
+import { isTransientGoogleError, structuredError } from "../utils/serviceError.js";
 
 const DOC_ID = "mediaPlacements";
 const SINGLE_KEYS = [
@@ -62,28 +64,49 @@ export function validateMediaPlacements(body) {
 }
 
 export function createMediaPlacementsHandlers({ db = defaultDb } = {}) {
+  const cache = createRequestCache({ ttlMs: 60_000, maxEntries: 20 });
+  const cacheKey = "placements:main";
   async function getPlacements(_req, res) {
     if (!db) {
       return res.json({ success: true, placements: EMPTY_PLACEMENTS, source: "defaults" });
     }
 
+    const cached = cache.get(cacheKey);
+    if (cached) return res.json(cached);
     try {
-      const snap = await db.collection("siteContent").doc(DOC_ID).get();
-      if (!snap.exists) {
-        return res.json({ success: true, placements: EMPTY_PLACEMENTS, source: "defaults" });
-      }
-      const data = snap.data() || {};
-      return res.json({
-        success: true,
-        placements: {
-          ...EMPTY_PLACEMENTS,
-          ...data,
-        },
-        source: "firestore",
+      const payload = await cache.dedupe(cacheKey, async () => {
+        const snap = await db.collection("siteContent").doc(DOC_ID).get();
+        if (!snap.exists) {
+          return { success: true, placements: EMPTY_PLACEMENTS, source: "defaults" };
+        }
+        const data = snap.data() || {};
+        return {
+          success: true,
+          placements: { ...EMPTY_PLACEMENTS, ...data },
+          source: "firestore",
+        };
       });
+      cache.set(cacheKey, payload);
+      return res.json(payload);
     } catch (err) {
-      console.error("Failed to fetch media placements:", err.message);
-      return res.json({ success: true, placements: EMPTY_PLACEMENTS, source: "defaults" });
+      console.error(
+        "[media-placements] Fetch failed:",
+        structuredError(err, { operation: "get.siteContent.mediaPlacements" })
+      );
+      if (isTransientGoogleError(err)) {
+        return res.status(503).json({
+          success: false,
+          error: "Media placements are temporarily unavailable.",
+          code: "PLACEMENTS_TEMPORARILY_UNAVAILABLE",
+          retryable: true,
+        });
+      }
+      return res.status(500).json({
+        success: false,
+        error: "Could not load media placements.",
+        code: "PLACEMENTS_LOAD_FAILED",
+        retryable: false,
+      });
     }
   }
 
@@ -110,6 +133,7 @@ export function createMediaPlacementsHandlers({ db = defaultDb } = {}) {
           { merge: true }
         );
 
+      cache.invalidate(cacheKey);
       return res.json({
         success: true,
         placements: {

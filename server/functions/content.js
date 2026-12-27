@@ -1,6 +1,9 @@
 import admin, { db as defaultDb } from "../firebaseAdmin.js";
+import { createRequestCache } from "../utils/requestCache.js";
+import { isTransientGoogleError, structuredError } from "../utils/serviceError.js";
 
 const CONTENT_DOC = "main";
+const contentCache = createRequestCache({ ttlMs: 60_000, maxEntries: 20 });
 
 export function validateSiteContent(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -47,20 +50,44 @@ export function validateSiteContent(body) {
 }
 
 export function createContentHandlers({ db = defaultDb } = {}) {
+  const cacheKey = "content:main";
   async function getContent(_req, res) {
     if (!db) {
       return res.json({ success: true, content: null, source: "defaults" });
     }
 
+    const cached = contentCache.get(cacheKey);
+    if (cached) return res.json(cached);
+
     try {
-      const snap = await db.collection("siteContent").doc(CONTENT_DOC).get();
-      if (!snap.exists) {
-        return res.json({ success: true, content: null, source: "defaults" });
-      }
-      return res.json({ success: true, content: snap.data(), source: "firestore" });
+      const payload = await contentCache.dedupe(cacheKey, async () => {
+        const snap = await db.collection("siteContent").doc(CONTENT_DOC).get();
+        if (!snap.exists) {
+          return { success: true, content: null, source: "defaults" };
+        }
+        return { success: true, content: snap.data(), source: "firestore" };
+      });
+      contentCache.set(cacheKey, payload);
+      return res.json(payload);
     } catch (err) {
-      console.error("Failed to fetch site content:", err.message);
-      return res.json({ success: true, content: null, source: "defaults" });
+      console.error(
+        "[content] Fetch failed:",
+        structuredError(err, { operation: "get.siteContent.main" })
+      );
+      if (isTransientGoogleError(err)) {
+        return res.status(503).json({
+          success: false,
+          error: "Site content is temporarily unavailable.",
+          code: "CONTENT_TEMPORARILY_UNAVAILABLE",
+          retryable: true,
+        });
+      }
+      return res.status(500).json({
+        success: false,
+        error: "Could not load site content.",
+        code: "CONTENT_LOAD_FAILED",
+        retryable: false,
+      });
     }
   }
 
@@ -87,6 +114,7 @@ export function createContentHandlers({ db = defaultDb } = {}) {
           { merge: true }
         );
 
+      contentCache.invalidate(cacheKey);
       return res.json({ success: true, content: parsed.data });
     } catch (err) {
       console.error("Failed to save site content:", err.message);

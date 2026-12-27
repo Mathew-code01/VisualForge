@@ -1,25 +1,110 @@
+/* ==========================================================================
+   route-loading.css — Luminous full-viewport branded loading experience
+   Matches the studio's warm-neutral hero language (#f6f3eb / #242621 / #2563eb).
+   ========================================================================== */
+
+.route-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  width: 100%;
+  padding: clamp(24px, 5vw, 56px);
+  background: #f6f3eb;
+  color: #242621;
+}
+
+.route-loading--overlay {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-mobile, 1300) + 80);
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  background: linear-gradient(125deg, #f8f6f0 0%, #f3f0e7 56%, #ebeef2 100%);
+  animation: route-loading-enter 0.2s var(--ease-editorial, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.route-loading__ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 52% 48% at 72% 42%, rgba(37, 99, 235, 0.1), transparent 72%),
+    radial-gradient(ellipse 40% 40% at 24% 62%, rgba(59, 130, 246, 0.06), transparent 70%);
+}
+
 .route-loading__shell {
-  width: min(100%, 980px);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 24px;
+  width: min(100%, 740px);
+}
+
+.route-loading__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.route-loading__logo {
+  height: 22px;
+  width: auto;
+  display: block;
 }
 
 .route-loading__eyebrow,
 .route-loading__label {
   display: block;
-  color: var(--paper-text-muted);
-  font-size: 10px;
+  color: #5d6058;
+  font-size: 10.5px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
-.route-loading__eyebrow {
-  margin-bottom: 18px;
+.route-loading__track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(36, 38, 33, 0.1);
+}
+
+.route-loading__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--brand-blue, #2563eb) 35%,
+    var(--brand-blue-bright, #3b82f6) 85%,
+    transparent 100%
+  );
+  animation: route-loading-sweep 1.3s var(--ease-editorial, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
+}
+
+.route-loading__skeleton {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 40px);
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid rgba(36, 38, 33, 0.1);
+  border-radius: var(--radius-lg, 14px);
+  background: rgba(255, 253, 250, 0.72);
+  box-shadow: 0 24px 60px -28px rgba(36, 38, 33, 0.16);
 }
 
 .route-loading__stage,
 .route-loading__copy span {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.035));
+  background: rgba(36, 38, 33, 0.065);
 }
 
 .route-loading__stage::after,
@@ -27,40 +112,46 @@
   position: absolute;
   inset: 0;
   content: "";
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
   transform: translateX(-100%);
-  animation: route-loading-shimmer 1.8s ease-in-out infinite;
+  animation: route-loading-shimmer 1.65s ease-in-out infinite;
 }
 
 .route-loading__stage {
+  order: 2;
   width: 100%;
-  aspect-ratio: 16 / 7;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgba(36, 38, 33, 0.08);
+  border-radius: var(--radius-sm, 8px);
 }
 
 .route-loading__copy {
+  order: 1;
   display: grid;
-  gap: 10px;
-  width: min(100%, 540px);
-  margin-top: 28px;
+  gap: 12px;
 }
 
 .route-loading__copy span {
-  height: 10px;
-  border-radius: 2px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.route-loading__copy span:nth-child(1) {
+  width: 92%;
+  height: 18px;
 }
 
 .route-loading__copy span:nth-child(2) {
-  width: 82%;
+  width: 74%;
 }
 
 .route-loading__copy span:nth-child(3) {
-  width: 58%;
+  width: 52%;
 }
 
 .route-loading__label {
-  margin-top: 20px;
+  text-align: center;
+  color: #5d6058;
 }
 
 .route-error {
@@ -71,8 +162,8 @@
   justify-content: center;
   gap: 16px;
   padding: 48px max(var(--layout-gutter, 24px), calc((100vw - 980px) / 2));
-  background: var(--ink-canvas);
-  color: var(--paper-text);
+  background: #f6f3eb;
+  color: #242621;
 }
 
 .route-error h1 {
@@ -80,13 +171,32 @@
   margin: 0;
   font-size: clamp(2rem, 5vw, 4rem);
   line-height: 1.05;
+  color: #242621;
 }
 
 .route-error p {
   max-width: 520px;
   margin: 0;
-  color: var(--paper-text-muted);
+  color: #5d6058;
   line-height: 1.7;
+}
+
+@keyframes route-loading-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes route-loading-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(300%);
+  }
 }
 
 @keyframes route-loading-shimmer {
@@ -96,12 +206,33 @@
 }
 
 @media (max-width: 640px) {
+  .route-loading__skeleton {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
   .route-loading__stage {
-    aspect-ratio: 4 / 5;
+    order: 1;
+    aspect-ratio: 16 / 10;
+  }
+
+  .route-loading__copy {
+    order: 2;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .route-loading--overlay {
+    animation: none;
+  }
+
+  .route-loading__bar {
+    width: 100%;
+    animation: none;
+    background: var(--brand-blue, #2563eb);
+    opacity: 0.7;
+  }
+
   .route-loading__stage::after,
   .route-loading__copy span::after {
     animation: none;

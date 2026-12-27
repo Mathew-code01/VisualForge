@@ -12,6 +12,7 @@ import {
   createInternetArchiveClient,
   sanitizeArchiveFilename,
 } from "./internetArchive.js";
+import { isTransientGoogleError, structuredError } from "../utils/serviceError.js";
 
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{1,150}$/;
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
@@ -157,12 +158,22 @@ export function createArchiveBackupHandlers({
 
   async function status(_req, res) {
     const feature = archiveFeatureState(env);
+    const missingCredentials =
+      !env.INTERNET_ARCHIVE_ACCESS_KEY || !env.INTERNET_ARCHIVE_SECRET_KEY;
+    const commercialMissing =
+      env.INTERNET_ARCHIVE_COMMERCIAL_USE_CONFIRMED !== "true";
+    const featureDisabled = env.INTERNET_ARCHIVE_ENABLED !== "true";
     return res.json({
       success: true,
       enabled: feature.enabled,
       playbackEnabled: feature.playbackEnabled,
       configured: feature.credentialsConfigured,
       automaticBackups: feature.enabled,
+      configuration: {
+        featureDisabled,
+        credentialsMissing: missingCredentials,
+        commercialConfirmationMissing: commercialMissing,
+      },
       note: feature.enabled
         ? ""
         : "Backups remain disabled until their feature and commercial-use confirmations are enabled.",
@@ -246,10 +257,29 @@ export function createArchiveBackupHandlers({
         videos,
       });
     } catch (error) {
-      logger.error("[archive] Could not list backup status:", safeError(error, env));
+      const details = structuredError(error, { operation: "list.archiveBackups" });
+      logger.error("[archive] Could not list backup status:", details);
+      if (isTransientGoogleError(error)) {
+        return res.status(503).json({
+          success: false,
+          code: "BACKUP_STATUS_TEMPORARY",
+          error: "Backup status is temporarily unavailable.",
+          retryable: true,
+          details: {
+            code: details.code,
+            statusCode: details.statusCode,
+          },
+        });
+      }
       return res.status(500).json({
         success: false,
+        code: "BACKUP_STATUS_LOAD_FAILED",
         error: "Could not load Archive.org backup status.",
+        retryable: false,
+        details: {
+          code: details.code,
+          statusCode: details.statusCode,
+        },
       });
     }
   }
@@ -984,7 +1014,7 @@ export function createArchiveBackupHandlers({
   function startWorker() {
     if (workerTimer || !archiveFeatureState(env).enabled || !db) return () => {};
     void pumpWorker();
-    workerTimer = setIntervalImpl(() => void pumpWorker(), 15_000);
+    workerTimer = setIntervalImpl(() => void pumpWorker(), 60_000);
     workerTimer.unref?.();
     return () => {
       if (workerTimer) clearIntervalImpl(workerTimer);

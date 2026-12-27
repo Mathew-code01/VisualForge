@@ -12,6 +12,7 @@ import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
 import ProtectedRouteWrapper from "./components/ProtectedRouteWrapper";
 import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
+import RouteLoadingOverlay from "./components/layout/RouteLoadingOverlay.jsx";
 import "./styles/route-loading.css";
 
 if (
@@ -125,20 +126,7 @@ createRoot(document.getElementById("root")).render(
     <AuthProvider>
       <RouteErrorBoundary>
         <Suspense
-          fallback={
-            <main className="route-loading" role="status" aria-busy="true">
-              <div className="route-loading__shell">
-                <span className="route-loading__eyebrow mono">Big Day / Moving image studio</span>
-                <div className="route-loading__stage" aria-hidden="true" />
-                <div className="route-loading__copy" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <span className="route-loading__label">Preparing the page</span>
-              </div>
-            </main>
-          }
+          fallback={<RouteLoadingOverlay label="Preparing the studio" immediate />}
         >
           <RouterProvider router={router} />
         </Suspense>

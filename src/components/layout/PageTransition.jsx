@@ -5,7 +5,7 @@ export default function PageTransition({ children }) {
   const { pathname } = useLocation();
   const reduceMotion = useReducedMotion();
   const transition = {
-    duration: reduceMotion ? 0 : 0.22,
+    duration: reduceMotion ? 0 : 0.2,
     ease: [0.22, 0.72, 0.26, 1],
   };
 
@@ -14,17 +14,9 @@ export default function PageTransition({ children }) {
       <motion.main
         id="main-content"
         key={pathname}
-        initial={
-          reduceMotion
-            ? false
-            : { opacity: 0, y: 8, clipPath: "inset(0 0 2% 0)" }
-        }
-        animate={{ opacity: 1, y: 0, clipPath: "inset(0 0 0 0)" }}
-        exit={
-          reduceMotion
-            ? { opacity: 1 }
-            : { opacity: 0, y: -4, clipPath: "inset(0 0 2% 0)" }
-        }
+        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -4 }}
         transition={transition}
       >
         {children}

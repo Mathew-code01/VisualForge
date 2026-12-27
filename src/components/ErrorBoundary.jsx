@@ -33,13 +33,13 @@ export default class ErrorBoundary extends Component {
           }}
           role="alert"
         >
-          <p className="eyebrow">Playback Error</p>
+          <p className="eyebrow">Page view unavailable</p>
           <h1 style={{ fontSize: "clamp(2rem, 5vw, 3.5rem)" }}>
-            Something went wrong.
+            This section could not be displayed.
           </h1>
           <p style={{ maxWidth: "46ch", color: "var(--paper-text-muted, #b5b4ac)" }}>
-            An unexpected error interrupted this view. You can reload the page or
-            return to the archive.
+            An unexpected page error interrupted this view. Media failures should
+            fall back locally; reload or return to the archive if the issue persists.
           </p>
           <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
             <button
